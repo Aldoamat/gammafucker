@@ -246,7 +246,7 @@ input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;w
 <!-- HEADER -->
 <div class="hdr">
   <div class="hdr-l">
-    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v193</span></h1>
+    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v194</span></h1>
   </div>
   <div class="hdr-r">
     <button class="hbtn purple" onclick="openCalModal()">📅 Cal</button>
@@ -1950,6 +1950,7 @@ async function _silentPullDentro(){
     if(result.remoteCount===0 && data.length>0) return;
     data = result.merged;
     sv('spettacoli',data);sv('lastPullTs',Date.now());
+    try{ if(!IS_COLLAB && _riparaSubtotali()) setTimeout(()=>pushSheets(true),2500); }catch(e){}
     const json = result.json;
     if(json.teatriDB && typeof json.teatriDB==='object'){
       teatriDB={...teatriDB,...json.teatriDB};
@@ -3239,11 +3240,11 @@ function salva(){
   const ma=document.getElementById('f-manif').value;
   if(!dt||!ci||!sp){toast('Data, Città e Spettacolo obbligatori',true);return;}
 
-  const nm=+document.getElementById('f-nm').value||0,tm=+document.getElementById('f-tm').value||tariffe.m,sm=+document.getElementById('f-sm').value||0;
-  const ne=+document.getElementById('f-ne').value||0,te2=+document.getElementById('f-te').value||tariffe.e,se=+document.getElementById('f-se').value||0;
-  const nf=+document.getElementById('f-nf').value||0,tf=+document.getElementById('f-tf').value||tariffe.f,sf=+document.getElementById('f-sf').value||0;
-  const nfo=+document.getElementById('f-nfo').value||0,tfo=+document.getElementById('f-tfo').value||tariffe.fo||0,sfo=+document.getElementById('f-sfo').value||0;
-  const nsa=+document.getElementById('f-nsa').value||0,tsa=+document.getElementById('f-tsa').value||tariffe.sa||0,ssa=+document.getElementById('f-ssa').value||0;
+  let nm=+document.getElementById('f-nm').value||0,tm=+document.getElementById('f-tm').value||tariffe.m,sm=+document.getElementById('f-sm').value||0;
+  let ne=+document.getElementById('f-ne').value||0,te2=+document.getElementById('f-te').value||tariffe.e,se=+document.getElementById('f-se').value||0;
+  let nf=+document.getElementById('f-nf').value||0,tf=+document.getElementById('f-tf').value||tariffe.f,sf=+document.getElementById('f-sf').value||0;
+  let nfo=+document.getElementById('f-nfo').value||0,tfo=+document.getElementById('f-tfo').value||tariffe.fo||0,sfo=+document.getElementById('f-sfo').value||0;
+  let nsa=+document.getElementById('f-nsa').value||0,tsa=+document.getElementById('f-tsa').value||tariffe.sa||0,ssa=+document.getElementById('f-ssa').value||0;
   const noteGen = document.getElementById('f-note-gen').value.trim();
   const noteAccordi = document.getElementById('f-accordi').value.trim();
   // Fatture: preservate dall'originale se siamo in modalità modifica
@@ -3253,6 +3254,9 @@ function salva(){
     return s.note.split('|').map(l=>l.trim()).filter(l=>l.toLowerCase().includes('fattura')).join(' | ');
   })() : '';
   const note = [noteGen, noteFatt].filter(Boolean).join(' | ');
+  // prestazioni e tariffa presenti ma subtotale a zero (tariffa riempita dal default): il subtotale è n × tariffa
+  const _st=(n,t,sub)=>(+sub>0||!(n>0)||!(t>0))?sub:n*t;
+  sm=_st(nm,tm,sm); se=_st(ne,te2,se); sf=_st(nf,tf,sf); sfo=_st(nfo,tfo,sfo); ssa=_st(nsa,tsa,ssa);
   const totale=sm+se+sf+sfo+ssa;
 
   const wasEditing = !!editingId;
@@ -3586,9 +3590,11 @@ function _stagioneDa(dataISO){
 function _raggruppaGiornate(lista){
   let fil=lista.slice();
   const repliche_map = {};
-  fil.forEach(s=>{ if(s.replicaOf){ (repliche_map[s.replicaOf]=repliche_map[s.replicaOf]||[]).push(s); } });
-  // Rimuovi le repliche dall'elenco principale (verranno mostrate sotto il parent)
-  fil = fil.filter(s=>!s.replicaOf);
+  // una replica va sotto il suo capofila solo se il capofila è in questo elenco (stessa città/periodo);
+  // altrimenti (capofila eliminato, in un'altra città o fuori periodo) resta una riga propria invece di sparire
+  const _inFil=new Set(fil.map(x=>String(x.id)));
+  fil.forEach(s=>{ if(s.replicaOf && _inFil.has(String(s.replicaOf))){ (repliche_map[s.replicaOf]=repliche_map[s.replicaOf]||[]).push(s); } });
+  fil = fil.filter(s=>!(s.replicaOf && _inFil.has(String(s.replicaOf))));
   // Premontaggi e residenze: accorpati sotto lo spettacolo principale (come le repliche), se è in elenco.
   // Il gruppo si ordina per la prima giornata, così "inizia" dal premontaggio / dalla residenza.
   const prima_map = {}, inizioDi = {};
@@ -3971,7 +3977,7 @@ function _rigaFirma(r){
 }
 // ── Protezione cancellazioni: il foglio tiene ogni spettacolo che non arriva nell'invio,
 // tranne quelli eliminati di proposito qui (deletedIds) con il codice di cancellazione ──
-const APP_VER = +('GammaFucker v193'.match(/\d+/)[0]);
+const APP_VER = +('GammaFucker v194'.match(/\d+/)[0]);
 function _syncExtra(){ let el=[]; try{ el=JSON.parse(ld('deletedIds','[]'))||[]; }catch(e){} return { ver:APP_VER, elimina:el, codice:ld('codiceElimina',''), collab:IS_COLLAB?1:0 }; }
 function _chiediCodiceElimina(){
   const c=ld('codiceElimina',''); if(c) return c;
@@ -3979,6 +3985,14 @@ function _chiediCodiceElimina(){
   if(!x||!x.trim()) return null; sv('codiceElimina', x.trim()); return x.trim();
 }
 function _esitoElimina(j){ if(j&&j.negate>0){ sv('codiceElimina',''); toast('⛔ Codice di cancellazione errato: '+j.negate+' spettacoli NON eliminati dal foglio. Riprova a eliminarli con il codice giusto.', true); } }
+function _riparaSubtotali(){
+  let n=0; const coppie=[['nm','tm','sm'],['ne','te','se'],['nf','tf','sf'],['nfo','tfo','sfo'],['nsa','tsa','ssa']];
+  data.forEach(s=>{ if(s.fatturato) return; let cambiato=false;
+    coppie.forEach(([a,b,c])=>{ if(+s[a]>0 && +s[b]>0 && !(+s[c]>0)){ s[c]=+s[a]*+s[b]; cambiato=true; } });
+    if(cambiato){ s.totale=(+s.sm||0)+(+s.se||0)+(+s.sf||0)+(+s.sfo||0)+(+s.ssa||0); s.ts=new Date().toISOString(); n++; } });
+  if(n){ sv('spettacoli', data); try{ _logModifica('modifica','Totali ricalcolati su '+n+' giornate (prestazioni con tariffa ma subtotale a zero)'); }catch(e){} }
+  return n;
+}
 function _syncBaseLeggi(){ try{ return JSON.parse(ld('syncBase','{}'))||{}; }catch(e){ return {}; } }
 function _syncBaseDa(righe){ const b={}; righe.forEach(r=>{ b[String(r.id)]=_rigaFirma(r); }); sv('syncBase', JSON.stringify(b)); }
 
@@ -7438,7 +7452,7 @@ function generaReportPDF(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v193</span>
+    <span>Report generato da GammaFucker v194</span>
   </div>
   </body></html>`;
 
@@ -7544,7 +7558,7 @@ function generaReportCitta(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v193</span>
+    <span>Report generato da GammaFucker v194</span>
   </div>
   </body></html>`;
 
@@ -7648,7 +7662,7 @@ function _reportSpettacoli(lista, descrizione, opts){
     <div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati · ${fmt(totFat)}</div></div>
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v193</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v194</span></div>
   </body></html>`;
   if(opts.ritorna) return html;
   const w=window.open('','_blank','width=900,height=720'); w.document.write(html); w.document.close();
@@ -7721,7 +7735,7 @@ function generaReportStagione(){
     ${IS_COLLAB?'':`<div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati</div></div>`}
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v193</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v194</span></div>
   </body></html>`;
 
   const w = window.open('','_blank','width=860,height=700');
@@ -11021,7 +11035,7 @@ function _laApplica(){
   const perDest={};
   _la.righe.forEach((r,i)=>{ if(!r.dest) return; const T=perDest[r.dest]=perDest[r.dest]||{}; _LA_FIG.forEach(([k])=>{ T[k]=(T[k]||0)+Math.max(0, +document.getElementById('la-'+k+'-'+i).value||0); }); });
   Object.keys(perDest).forEach(id=>{ const y=data.find(z=>String(z.id)===String(id)); if(!y) return;
-    _LA_FIG.forEach(([k])=>{ const v=perDest[id][k]; y[k]=v; y[_LA_SUB[k]]=v*(+y[_LA_TAR[k]]||0); });
+    _LA_FIG.forEach(([k])=>{ const v=perDest[id][k]; const tk=_LA_TAR[k]; if(!(+y[tk]>0)) y[tk]=+tariffe[tk.slice(1)]||0; y[k]=v; y[_LA_SUB[k]]=v*(+y[tk]||0); });
     y.totale=(+y.sm||0)+(+y.se||0)+(+y.sf||0)+(+y.sfo||0)+(+y.ssa||0); y.ts=new Date().toISOString(); n++; fatte.push(_prodFmtD(y.data)); });
   if(!n){ toast('Nessuna giornata scelta', true); return; }
   sv('spettacoli', data); window._pullBlockUntil=Date.now()+30000;
