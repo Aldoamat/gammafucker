@@ -246,7 +246,7 @@ input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;w
 <!-- HEADER -->
 <div class="hdr">
   <div class="hdr-l">
-    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v190</span></h1>
+    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v191</span></h1>
   </div>
   <div class="hdr-r">
     <button class="hbtn purple" onclick="openCalModal()">📅 Cal</button>
@@ -3504,7 +3504,7 @@ function buildMesiFilter(){
   }
 }
 
-function _buildCard(s, grp){
+function _buildCard(s, grp, solo){
   const df=(()=>{try{const d=new Date((s.data||'')+'T12:00:00');return isNaN(d)?'—':d.toLocaleDateString('it-IT',{day:'2-digit',month:'short',year:'2-digit'});}catch{return '—';}})();
   const hp=s.nm||s.ne||s.nf||s.nfo||s.nsa||(s.collab&&s.collab.length);
   const isFat=!!s.fatturato;
@@ -3515,7 +3515,7 @@ function _buildCard(s, grp){
       <div class="spdate">${isRep?'↩ ':''} ${df}</div>
       ${grp&&grp.totGruppo>0&&grp.totGruppo!==(+s.totale||0)?`<div class="sptot${grp.fatturatoTutte?' fatturato-val':''}" title="totale delle ${grp.nGiorni} giornate"> € ${grp.totGruppo.toLocaleString('it-IT')}<div style="font-size:9px;font-weight:400;color:var(--text3);text-align:right;">${grp.nGiorni} giornate${hasTot?' · questa € '+s.totale.toLocaleString('it-IT'):''}</div></div>`:`<div class="sptot${!hasTot?' z':isFat?' fatturato-val':''}"> ${hasTot?'€ '+s.totale.toLocaleString('it-IT'):'—'}</div>`}
     </div>
-    ${grp&&grp.giorni&&grp.giorni.length>1?_riassuntoPrestHtml(grp.giorni):''}
+    ${grp&&grp.giorni&&grp.giorni.length>1?_riassuntoPrestHtml(grp.giorni):solo?_riassuntoPrestHtml([s]):''}
     ${grp?`<div style="display:flex;gap:5px;flex-wrap:wrap;margin:-2px 0 8px;">${grp.chips.map(c=>`<span style="font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:999px;color:#0b0f1a;background:${c.col};letter-spacing:.02em;">${c.testo}</span>`).join('')}</div>`:''}
     ${isRep?'':`<div class="sptitle">${s.residenza?'<span style="font-size:9px;color:#2dd4bf;letter-spacing:.1em;text-transform:uppercase;margin-right:6px;">🏠 RESIDENZA</span>':s.premontaggio?'<span style="font-size:9px;color:#fb923c;letter-spacing:.1em;text-transform:uppercase;margin-right:6px;">🔧 PREMONTAGGIO</span>':''} ${s.spett}</div>`}
     ${isRep?`<div style="font-size:11px;color:#818cf8;">🔁 Replica — ${s.spett}</div>`:''}
@@ -3686,7 +3686,7 @@ function renderList(){
   el.innerHTML=_gruppi.map(g=>{
     const s=g.s, pre=g.pre, altre=g.altre, reps=g.reps;
     const nRes=pre.filter(x=>x.residenza).length, nPre=pre.length-nRes, nRep=reps.length, nAlt=altre.length;
-    if(!pre.length && !reps.length && !altre.length) return _buildCard(s);
+    if(!pre.length && !reps.length && !altre.length) return _buildCard(s, null, true);
     const chips=[]; if(nPre) chips.push({col:'#fb923c', testo:'🔧 premontaggio '+fmtB(pre.find(x=>!x.residenza).data)}); if(nRes) chips.push({col:'#2dd4bf', testo:'🏠 residenza dal '+fmtB(pre.find(x=>x.residenza).data)}); if(nRep) chips.push({col:'#a5b4fc', testo:'🔁 '+nRep+' replic'+(nRep>1?'he':'a')+' fino al '+fmtB(reps[reps.length-1].data)}); if(nAlt) chips.push({col:'#f5c842', testo:'📅 altre '+nAlt+' dat'+(nAlt>1?'e':'a')+' fino al '+fmtB(altre[altre.length-1].data)});
     const tutte=g.tutte;
     // costi: nella scheda chiusa si vede il totale di tutte le giornate, ovunque siano stati inseriti
@@ -3965,7 +3965,7 @@ function _rigaFirma(r){
 }
 // ── Protezione cancellazioni: il foglio tiene ogni spettacolo che non arriva nell'invio,
 // tranne quelli eliminati di proposito qui (deletedIds) con il codice di cancellazione ──
-const APP_VER = +('GammaFucker v190'.match(/\d+/)[0]);
+const APP_VER = +('GammaFucker v191'.match(/\d+/)[0]);
 function _syncExtra(){ let el=[]; try{ el=JSON.parse(ld('deletedIds','[]'))||[]; }catch(e){} return { ver:APP_VER, elimina:el, codice:ld('codiceElimina',''), collab:IS_COLLAB?1:0 }; }
 function _chiediCodiceElimina(){
   const c=ld('codiceElimina',''); if(c) return c;
@@ -7432,7 +7432,7 @@ function generaReportPDF(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v190</span>
+    <span>Report generato da GammaFucker v191</span>
   </div>
   </body></html>`;
 
@@ -7538,7 +7538,7 @@ function generaReportCitta(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v190</span>
+    <span>Report generato da GammaFucker v191</span>
   </div>
   </body></html>`;
 
@@ -7637,7 +7637,7 @@ function _reportSpettacoli(lista, descrizione, opts){
     <div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati · ${fmt(totFat)}</div></div>
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v190</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v191</span></div>
   </body></html>`;
   if(opts.ritorna) return html;
   const w=window.open('','_blank','width=900,height=720'); w.document.write(html); w.document.close();
@@ -7710,7 +7710,7 @@ function generaReportStagione(){
     ${IS_COLLAB?'':`<div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati</div></div>`}
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v190</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v191</span></div>
   </body></html>`;
 
   const w = window.open('','_blank','width=860,height=700');
@@ -10934,7 +10934,15 @@ Estrai il piano di lavoro SENZA inventare nulla. Rispondi SOLO con JSON valido:
 {"compagnia":"", "giornate":[{"data":"YYYY-MM-DD","etichetta":"Lunedì 16 novembre","voci":[{"ora":"07:00","attivita":"Scarico","personale":{"facchini":10,"macchinisti":0,"elettricisti":0,"fonici":0,"sarte":0,"altro":""}}]}], "esigenze":[], "contatti":[]}
 Regole: anno mancante → ${String(s.data).slice(0,4)}. "tecnico audio"/"fonico" → fonici; "sarta"/"vestiarista" → sarte; "facchino"/"scaricatore" → facchini; "elettricista"/"tecnico luci" → elettricisti; "macchinista"/"tecnico di palco" → macchinisti. Se la scheda indica il personale senza date ("al montaggio servono…"), usa una giornata con data "" ed etichetta "montaggio" / "smontaggio" / "spettacolo". Se non c'è alcuna richiesta di personale, giornate: [].`;
 }
-function _laMax(g){ const t={}; (g.voci||[]).forEach(v=>_LA_FIG.forEach(([k,n])=>{ t[k]=Math.max(t[k]||0, +((v.personale||{})[n])||0); })); return t; }
+// Per figura il massimo della giornata (chi scarica e monta è la stessa squadra). Ma se nello STESSO giorno ci sono
+// sia l'entrata (scarico/montaggio/spettacolo) sia l'uscita (smontaggio/carico), sono DUE servizi: si sommano.
+const _LA_USCITA=/smont|\bcarico|ricaric|load.?out|get.?out/i;
+function _laMax(g){
+  const tin={}, tout={}, t={}; g._doppio=[];
+  (g.voci||[]).forEach(v=>{ const out=_LA_USCITA.test(v.attivita||''); _LA_FIG.forEach(([k,n])=>{ const q=+((v.personale||{})[n])||0; const T=out?tout:tin; T[k]=Math.max(T[k]||0,q); }); });
+  _LA_FIG.forEach(([k,,l])=>{ const a=tin[k]||0, b=tout[k]||0; t[k]=a&&b?a+b:Math.max(a,b); if(a&&b) g._doppio.push(l+' '+a+'+'+b); });
+  return t;
+}
 async function lavoraScheda(id){
   const s=data.find(x=>String(x.id)===String(id)); if(!s) return;
   const url=ld('sheetsUrl',''); if(!url){ toast('Configura Sheets URL', true); return; }
@@ -10965,6 +10973,7 @@ function _laApri(s, piano, fonte){
   // giornata dello spettacolo: per data; senza data → per tipo (montaggio → premontaggio, altrimenti la recita principale)
   righe.forEach(r=>{ let x=r.g.data?gruppo.find(y=>y.data===r.g.data):null;
     if(!x && !r.g.data){ x=/montag|scaric|allest/i.test(r.g.etichetta||'')&&!/smont/i.test(r.g.etichetta||'')?gruppo.find(y=>y.premontaggio):/smont/i.test(r.g.etichetta||'')?gruppo[gruppo.length-1]:gruppo.find(y=>!y.premontaggio); }
+    if(!x && !r.g.data) x=gruppo.find(y=>!y.premontaggio)||gruppo[0];   // spettacolo di un giorno solo: montaggio e smontaggio vanno lì
     r.dest=x?x.id:''; });
   _la={sid:s.id, righe, gruppo, fonte};
   const esc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
@@ -10976,6 +10985,7 @@ function _laApri(s, piano, fonte){
     return `<div style="padding:8px 0;border-top:1px solid var(--border);">
       <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;"><b style="font-size:12px;">${esc(r.g.etichetta||r.g.data||'giornata')}</b>
         <select id="la-d-${i}" onchange="_la.righe[${i}].dest=this.value;document.getElementById('la-a-${i}').textContent=(()=>{const y=_la.gruppo.find(z=>String(z.id)===this.value);return y?'ora: '+(_LA_FIG.map(([k,,l])=>+y[k]?l+' '+y[k]:'').filter(Boolean).join(' · ')||'nessuno'):'';})()" style="font-size:11px;padding:2px 6px;">${optG(r.dest)}</select></div>
+      ${r.g._doppio&&r.g._doppio.length?`<div style="font-size:10px;color:#f59e0b;margin-top:2px;">✕2 entrata e uscita nello stesso giorno = due servizi: ${esc(r.g._doppio.join(' · '))}</div>`:''}
       <div style="font-size:10px;color:var(--text3);margin:2px 0 4px;">${esc((r.g.voci||[]).filter(v=>_LA_FIG.some(([,n])=>+((v.personale||{})[n]))).map(v=>(v.ora?v.ora+' ':'')+(v.attivita||'')).join(' · '))}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">${_LA_FIG.map(([k,,l])=>`<label style="font-size:10px;color:var(--text2);display:flex;flex-direction:column;align-items:center;">${l}<input type="number" min="0" id="la-${k}-${i}" value="${r.max[k]||0}" style="width:52px;text-align:center;font-size:12px;padding:3px;"></label>`).join('')}
         <span id="la-a-${i}" style="font-size:10px;color:var(--text3);margin-left:auto;">${y?'ora: '+esc(att(y)):''}</span></div></div>`; }).join('');
@@ -10985,8 +10995,11 @@ function _laApri(s, piano, fonte){
 }
 function _laApplica(){
   if(!_la) return; const prima=_undoSnapshot(); let n=0; const fatte=[];
-  _la.righe.forEach((r,i)=>{ const y=data.find(z=>String(z.id)===String(r.dest)); if(!y) return;
-    _LA_FIG.forEach(([k])=>{ const v=Math.max(0, +document.getElementById('la-'+k+'-'+i).value||0); y[k]=v; y[_LA_SUB[k]]=v*(+y[_LA_TAR[k]]||0); });
+  // più righe della scheda sulla stessa giornata (es. "montaggio" e "smontaggio" senza data, spettacolo di un giorno) si SOMMANO
+  const perDest={};
+  _la.righe.forEach((r,i)=>{ if(!r.dest) return; const T=perDest[r.dest]=perDest[r.dest]||{}; _LA_FIG.forEach(([k])=>{ T[k]=(T[k]||0)+Math.max(0, +document.getElementById('la-'+k+'-'+i).value||0); }); });
+  Object.keys(perDest).forEach(id=>{ const y=data.find(z=>String(z.id)===String(id)); if(!y) return;
+    _LA_FIG.forEach(([k])=>{ const v=perDest[id][k]; y[k]=v; y[_LA_SUB[k]]=v*(+y[_LA_TAR[k]]||0); });
     y.totale=(+y.sm||0)+(+y.se||0)+(+y.sf||0)+(+y.sfo||0)+(+y.ssa||0); y.ts=new Date().toISOString(); n++; fatte.push(_prodFmtD(y.data)); });
   if(!n){ toast('Nessuna giornata scelta', true); return; }
   sv('spettacoli', data); window._pullBlockUntil=Date.now()+30000;
