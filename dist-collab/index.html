@@ -246,7 +246,7 @@ input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;w
 <!-- HEADER -->
 <div class="hdr">
   <div class="hdr-l">
-    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v196</span></h1>
+    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v197</span></h1>
   </div>
   <div class="hdr-r">
     <button class="hbtn purple" onclick="openCalModal()">📅 Cal</button>
@@ -3977,7 +3977,7 @@ function _rigaFirma(r){
 }
 // ── Protezione cancellazioni: il foglio tiene ogni spettacolo che non arriva nell'invio,
 // tranne quelli eliminati di proposito qui (deletedIds) con il codice di cancellazione ──
-const APP_VER = +('GammaFucker v196'.match(/\d+/)[0]);
+const APP_VER = +('GammaFucker v197'.match(/\d+/)[0]);
 function _syncExtra(){ let el=[]; try{ el=JSON.parse(ld('deletedIds','[]'))||[]; }catch(e){} return { ver:APP_VER, elimina:el, codice:ld('codiceElimina',''), collab:IS_COLLAB?1:0 }; }
 function _chiediCodiceElimina(){
   const c=ld('codiceElimina',''); if(c) return c;
@@ -6787,8 +6787,14 @@ function _parsaNota(line){
   const costo = serv + spese;  // totale = servizi + spese accessorie
   // Estrai numero fattura — può contenere spazi (es. "25/26/1 bis", "1/2024 rettifica")
   // Strategia: prendi tutto tra "Fattura n." e il trattino " - ", poi separa numero e fornitore
-  const fattMatch = line.match(/Fattura\s+n\.?\s*(.+?)\s+-\s+/i);
+  let fattMatch = line.match(/Fattura\s+n\.?\s*(.+?)\s+-\s+/i);
   let numFatt = '—', forn = '—';
+  // Il numero può contenere a sua volta " - " (es. "52/E - 2026 MAINOLDI MICHELE - ..."): se dopo "Fattura n." c'è un
+  // fornitore noto seguito da " - ", il numero è tutto quello che sta prima del nome
+  { const resto=(line.match(/Fattura\s+n\.?\s*(.+)/i)||[])[1]||'';
+    if(resto && dittaDB && dittaDB.length){ const R=resto.toUpperCase();
+      for(const d of [...dittaDB].sort((a,b)=>b.length-a.length)){ const D=String(d).toUpperCase(); if(!D) continue; const i=R.indexOf(D);
+        if(i>0 && /^\s*-\s+/.test(resto.slice(i+D.length))){ numFatt=resto.slice(0,i).trim(); forn=d; fattMatch=null; break; } } } }
   if(fattMatch){
     const numForn = fattMatch[1].trim();
     // Strategia 1: cerca un fornitore noto dal dittaDB nel testo — il più affidabile
@@ -6828,7 +6834,7 @@ function _parsaNota(line){
       numFatt = numTokens.join(' ').trim() || numForn;
       forn    = fornTokens.join(' ').trim() || '—';
     }
-  } else {
+  } else if(forn==='—'){
     // Fallback: vecchio metodo
     const numMatch = line.match(/Fattura\s+n\.?\s*([\w\/\-]+)/i);
     if(numMatch){
@@ -7452,7 +7458,7 @@ function generaReportPDF(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v196</span>
+    <span>Report generato da GammaFucker v197</span>
   </div>
   </body></html>`;
 
@@ -7558,7 +7564,7 @@ function generaReportCitta(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v196</span>
+    <span>Report generato da GammaFucker v197</span>
   </div>
   </body></html>`;
 
@@ -7662,7 +7668,7 @@ function _reportSpettacoli(lista, descrizione, opts){
     <div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati · ${fmt(totFat)}</div></div>
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v196</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v197</span></div>
   </body></html>`;
   if(opts.ritorna) return html;
   const w=window.open('','_blank','width=900,height=720'); w.document.write(html); w.document.close();
@@ -7735,7 +7741,7 @@ function generaReportStagione(){
     ${IS_COLLAB?'':`<div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati</div></div>`}
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v196</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v197</span></div>
   </body></html>`;
 
   const w = window.open('','_blank','width=860,height=700');
