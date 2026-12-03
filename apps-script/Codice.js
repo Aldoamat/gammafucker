@@ -1,4 +1,4 @@
-// ── SPETTACOLI APP SCRIPT v195 ──
+// ── SPETTACOLI APP SCRIPT v196 ──
 
 function doPost(e) {
   var props = PropertiesService.getScriptProperties();
@@ -1483,8 +1483,9 @@ function testRubrica() { var r = leggiRubrica(true); Logger.log(r.length + ' con
 // Tutte le chiamate a Claude passano di qui: un solo punto per modello, errori e conteggio token.
 // Il modello si cambia dall'app (Config → Consumo AI) e finisce nella proprietà 'modelloAI'.
 // Sonnet legge schede, fatture e mail con la stessa qualità di Opus a una frazione del costo.
-var MODELLO_AI_DEFAULT = 'claude-sonnet-4-5';
-var MODELLI_AI = { sonnet: 'claude-sonnet-4-5', opus: 'claude-opus-4-8', haiku: 'claude-haiku-4-5' };
+// 03/12/2026: claude-sonnet-4-5 ritirato il 30/11 → modelli della generazione 5.5
+var MODELLO_AI_DEFAULT = 'claude-sonnet-5-5';
+var MODELLI_AI = { sonnet: 'claude-sonnet-5-5', opus: 'claude-opus-5-5', haiku: 'claude-haiku-5-5' };
 function _modelloAI() {
   var m = PropertiesService.getScriptProperties().getProperty('modelloAI') || '';
   return MODELLI_AI[m] || m || MODELLO_AI_DEFAULT;
