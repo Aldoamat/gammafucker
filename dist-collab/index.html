@@ -246,7 +246,7 @@ input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;w
 <!-- HEADER -->
 <div class="hdr">
   <div class="hdr-l">
-    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v197</span></h1>
+    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v198</span></h1>
   </div>
   <div class="hdr-r">
     <button class="hbtn purple" onclick="openCalModal()">📅 Cal</button>
@@ -1051,7 +1051,7 @@ input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;w
       <div class="field" style="flex:1;min-width:110px;margin:0;"><label>Spettacolo ore</label><input type="text" id="sq-spet" placeholder="es. 21:00" oninput="_sqAggiorna()"></div>
       <div class="field" style="flex:1;min-width:110px;margin:0;"><label>Smontaggio (ultimo giorno)</label><input type="text" id="sq-smon" placeholder="es. a seguire" oninput="_sqAggiorna()"></div>
     </div>
-    <label style="display:flex;gap:6px;align-items:center;font-size:11px;margin-bottom:8px;cursor:pointer;"><input type="checkbox" id="sq-prest" checked style="width:14px;height:14px;"> Aggiorna anche le prestazioni e i costi di ogni giornata dalla squadra (macchinista, elettricista, fonico, sarta, facchino × tariffa)</label>
+    <label style="display:flex;gap:6px;align-items:center;font-size:11px;margin-bottom:8px;cursor:pointer;"><input type="checkbox" id="sq-prest" checked style="width:14px;height:14px;"> Aggiorna anche le prestazioni e i costi di ogni giornata dalla squadra (ruolo × quante, il numero a destra di ogni riga, × tariffa)</label>
     <div class="field" style="margin-bottom:8px;"><label>Note per la squadra (opzionale)</label><input type="text" id="sq-note" placeholder="es. carico da via Roma, servono 2 macchinisti e 1 elettricista" oninput="_sqAggiorna()"></div>
     <div style="font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--text3);margin-bottom:4px;">Persone / ditte (dalla rubrica, dalle aziende di servizio o a mano)</div>
     <div id="sq-righe" style="display:flex;flex-direction:column;gap:4px;"></div>
@@ -3977,7 +3977,7 @@ function _rigaFirma(r){
 }
 // ── Protezione cancellazioni: il foglio tiene ogni spettacolo che non arriva nell'invio,
 // tranne quelli eliminati di proposito qui (deletedIds) con il codice di cancellazione ──
-const APP_VER = +('GammaFucker v197'.match(/\d+/)[0]);
+const APP_VER = +('GammaFucker v198'.match(/\d+/)[0]);
 function _syncExtra(){ let el=[]; try{ el=JSON.parse(ld('deletedIds','[]'))||[]; }catch(e){} return { ver:APP_VER, elimina:el, codice:ld('codiceElimina',''), collab:IS_COLLAB?1:0 }; }
 function _chiediCodiceElimina(){
   const c=ld('codiceElimina',''); if(c) return c;
@@ -7458,7 +7458,7 @@ function generaReportPDF(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v197</span>
+    <span>Report generato da GammaFucker v198</span>
   </div>
   </body></html>`;
 
@@ -7564,7 +7564,7 @@ function generaReportCitta(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v197</span>
+    <span>Report generato da GammaFucker v198</span>
   </div>
   </body></html>`;
 
@@ -7668,7 +7668,7 @@ function _reportSpettacoli(lista, descrizione, opts){
     <div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati · ${fmt(totFat)}</div></div>
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v197</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v198</span></div>
   </body></html>`;
   if(opts.ritorna) return html;
   const w=window.open('','_blank','width=900,height=720'); w.document.write(html); w.document.close();
@@ -7741,7 +7741,7 @@ function generaReportStagione(){
     ${IS_COLLAB?'':`<div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati</div></div>`}
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v197</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v198</span></div>
   </body></html>`;
 
   const w = window.open('','_blank','width=860,height=700');
@@ -10592,7 +10592,7 @@ function apriSquadra(id){
   _sqGiorni=_gruppoDi(s).slice().sort((a,b)=>a.data.localeCompare(b.data)).map(x=>({data:x.data, tipo:x.residenza?'residenza':x.premontaggio?'montaggio':x.replicaOf?'replica':'spettacolo'}));
   if(!_sqGiorni.length) _sqGiorni=[{data:s.data, tipo:'spettacolo'}];
   const tutte=_sqGiorni.map(g=>g.data); const perNome=new Map();
-  _gruppoDi(s).forEach(x=>((x.prod&&x.prod.squadra)||[]).forEach(r=>{ const k=_normTxt(r.nome); if(!k) return; if(!perNome.has(k)) perNome.set(k,{nome:r.nome, tel:r.tel||'', ruolo:r.ruolo||'', giorni:[]}); const e=perNome.get(k); if(!e.tel&&r.tel) e.tel=r.tel; if(!e.ruolo&&r.ruolo) e.ruolo=r.ruolo; (r.giorni&&r.giorni.length?r.giorni:[x.data]).forEach(d=>{ if(tutte.includes(d)&&!e.giorni.includes(d)) e.giorni.push(d); }); }));
+  _gruppoDi(s).forEach(x=>((x.prod&&x.prod.squadra)||[]).forEach(r=>{ const k=_normTxt(r.nome); if(!k) return; if(!perNome.has(k)) perNome.set(k,{nome:r.nome, tel:r.tel||'', ruolo:r.ruolo||'', qta:Math.max(1,+r.qta||1), giorni:[]}); const e=perNome.get(k); if(!e.tel&&r.tel) e.tel=r.tel; if(+r.qta>e.qta) e.qta=+r.qta; if(!e.ruolo&&r.ruolo) e.ruolo=r.ruolo; (r.giorni&&r.giorni.length?r.giorni:[x.data]).forEach(d=>{ if(tutte.includes(d)&&!e.giorni.includes(d)) e.giorni.push(d); }); }));
   _sqRighe=[...perNome.values()];
   if(!_sqRighe.length && p.service){ const a=(aziendeDB||[]).find(z=>z.nome.toUpperCase()===String(p.service).toUpperCase()); _sqRighe.push({nome:p.service, tel:a?a.tel||'':'', ruolo:'service', giorni:tutte.slice()}); }
   // squadra mai registrata: il referente tecnico dello spazio entra di default (si toglie con ✕ se non serve)
@@ -10612,6 +10612,7 @@ function _sqRender(){
     <input type="text" id="sq-n-${i}" value="${esc(r.nome)}" placeholder="nome / ditta" style="flex:2;min-width:0;" autocomplete="off" oninput="_sqRighe[${i}].nome=this.value;_sqAggiorna()">
     <input type="tel" id="sq-t-${i}" value="${esc(r.tel)}" placeholder="telefono" style="flex:1.2;min-width:0;" oninput="_sqRighe[${i}].tel=this.value;_sqAggiorna()">
     <input type="text" id="sq-r-${i}" value="${esc(r.ruolo)}" placeholder="ruolo" style="flex:1;min-width:0;" list="sq-ruoli" oninput="_sqRighe[${i}].ruolo=this.value;_sqAggiorna()">
+    <input type="number" id="sq-q-${i}" min="1" value="${Math.max(1,+r.qta||1)}" title="quante prestazioni (es. una ditta di facchinaggio con 6 facchini = 6)" style="width:46px;flex:none;text-align:center;padding-left:2px;padding-right:2px;" oninput="_sqRighe[${i}].qta=Math.max(1,parseInt(this.value)||1);_sqAggiorna()">
     <button class="iBtn" style="font-size:10px;padding:3px 6px;color:var(--red);" onclick="_sqRighe.splice(${i},1);_sqRender();_sqAggiorna()">✕</button></div>
     ${_sqGiorni.length>1?`<div style="display:flex;gap:3px;flex-wrap:wrap;margin:-1px 0 5px 4px;align-items:center;"><span style="font-size:9px;color:var(--text3);margin-right:2px;">giorni:</span>${_sqGiorni.map(g=>{ const on=r.giorni.includes(g.data); const col=g.tipo==='montaggio'?'#fb923c':g.tipo==='residenza'?'#2dd4bf':g.tipo==='replica'?'#818cf8':'var(--purple)'; return `<button class="iBtn" title="${g.tipo}" style="font-size:9px;padding:1px 6px;${on?'color:'+col+';border-color:'+col+';':'color:var(--text3);border-style:dashed;opacity:.6;'}" onclick="_sqToggleGiorno(${i},'${g.data}')">${on?'✓ ':''}${g.data.slice(8)}/${g.data.slice(5,7)} ${g.tipo==='spettacolo'?'spett.':g.tipo==='montaggio'?'mont.':g.tipo==='replica'?'repl.':'resid.'}</button>`; }).join('')}<button class="iBtn" style="font-size:9px;padding:1px 6px;" onclick="_sqRighe[${i}].giorni=_sqRighe[${i}].giorni.length===_sqGiorni.length?[]:_sqGiorni.map(g=>g.data);_sqRender();_sqAggiorna()">tutti/nessuno</button></div>`:''}`).join('')
     +'<datalist id="sq-ruoli"><option value="service"><option value="macchinista"><option value="elettricista"><option value="fonico"><option value="facchino"><option value="responsabile"><option value="antincendio"></datalist>';
@@ -10666,6 +10667,8 @@ function _giornateRiga(s){
   p.push('smontaggio '+fmt(ult.data)+(sm?' '+sm:''));
   return p.join(' · ');
 }
+// "Ditta Rossi (facchino ×6)": quante prestazioni fa quella riga (una ditta di facchinaggio = più persone)
+function _sqEtic(r){ const q=Math.max(1,+r.qta||1), ru=String(r.ruolo||'').trim(); return String(r.nome||'').trim()+(ru?' ('+ru+(q>1?' ×'+q:'')+')':(q>1?' (×'+q+')':'')); }
 function _sqTesto(){
   const s=data.find(x=>String(x.id)===String(_sqId)); if(!s) return '';
   const v=id=>document.getElementById(id).value.trim();
@@ -10679,9 +10682,9 @@ function _sqTesto(){
     (v('sq-note')?`▪ Note: ${v('sq-note')}\n`:'')+
     ((()=>{ if(!righe.length) return '';
       const tutti=righe.every(r=>r.giorni.length===_sqGiorni.length);
-      if(tutti || _sqGiorni.length<2) return `\nSquadra:\n`+righe.map(r=>'- '+r.nome.trim()+(r.ruolo.trim()?' ('+r.ruolo.trim()+')':'')).join('\n')+'\n';
+      if(tutti || _sqGiorni.length<2) return `\nSquadra:\n`+righe.map(r=>'- '+_sqEtic(r)).join('\n')+'\n';
       const fmt=d=>{ try{ return new Date(d+'T12:00:00').toLocaleDateString('it-IT',{weekday:'short',day:'2-digit',month:'short'}); }catch{ return d; } };
-      return `\nSquadra per giornata:\n`+_sqGiorni.map(g=>{ const chi=righe.filter(r=>r.giorni.includes(g.data)); return '- '+fmt(g.data)+' ('+g.tipo+'): '+(chi.length?chi.map(r=>r.nome.trim()+(r.ruolo.trim()?' ('+r.ruolo.trim()+')':'')).join(', '):'—'); }).join('\n')+'\n';
+      return `\nSquadra per giornata:\n`+_sqGiorni.map(g=>{ const chi=righe.filter(r=>r.giorni.includes(g.data)); return '- '+fmt(g.data)+' ('+g.tipo+'): '+(chi.length?chi.map(_sqEtic).join(', '):'—'); }).join('\n')+'\n';
     })())+
     _testoAllegati([...document.querySelectorAll('.sq-d:checked')].map(c=>({label:c.dataset.label, url:c.dataset.url})), false).replace(/^\n\nDocumenti:/,'\nDocumenti:')+(document.querySelector('.sq-d:checked')?'\n':'')+
     `\nVi prego di inviarmi il preventivo del servizio richiesto comprensivo delle eventuali spese accessorie. Vi ricordo che nella fattura andranno indicati data, titolo dello spettacolo e teatro.\n\nGrazie, ${firma}\ncoordinamento tecnico AMAT`;
@@ -10707,7 +10710,7 @@ async function _sqCondividi(){
 function _ruoloPrest(ruolo){ const r=_normTxt(ruolo||''); if(/MACCHIN/.test(r)) return 'm'; if(/ELETTR|LUCI|DATORE/.test(r)) return 'e'; if(/FONIC|AUDIO/.test(r)) return 'fo'; if(/SART/.test(r)) return 'sa'; if(/FACCHIN|CARICO|SCARICO/.test(r)) return 'f'; return ''; }
 function _squadraInPrestazioni(x, righe){
   const n={m:0,e:0,fo:0,sa:0,f:0}; let trovati=0;
-  righe.forEach(r=>{ const k=_ruoloPrest(r.ruolo); if(k){ n[k]++; trovati++; } });
+  righe.forEach(r=>{ const k=_ruoloPrest(r.ruolo); if(k){ n[k]+=Math.max(1,+r.qta||1); trovati++; } });
   if(!trovati) return false;
   const tar=(k,def)=>{ const v=+x[k]; return v>0?v:(+def||0); };
   x.nm=n.m; x.tm=tar('tm',tariffe.m); x.sm=x.nm*x.tm;
@@ -10725,14 +10728,14 @@ function salvaSquadra(chiudi, inviatoA){
   { const g=_gruppoDi(s).slice().sort((a,b)=>a.data.localeCompare(b.data)); const primo=g.find(x=>x.premontaggio&&!x.residenza)||g.find(x=>!x.residenza)||s; const ultimo=g[g.length-1]||s;
     if(v('sq-mont')) _prodDi(primo).montaggio=v('sq-mont'); if(v('sq-spet')) g.filter(x=>!x.premontaggio).forEach(x=>{ if(!_prodDi(x).inizio) _prodDi(x).inizio=v('sq-spet'); }); if(v('sq-smon')) _prodDi(ultimo).smontaggio=v('sq-smon'); }
   p.squadraNote=v('sq-note');
-  const righe=_sqRighe.filter(r=>r.nome.trim()).map(r=>({nome:r.nome.trim(), tel:r.tel.trim(), ruolo:r.ruolo.trim(), giorni:r.giorni.slice().sort()}));
+  const righe=_sqRighe.filter(r=>r.nome.trim()).map(r=>({nome:r.nome.trim(), tel:r.tel.trim(), ruolo:r.ruolo.trim(), qta:Math.max(1,+r.qta||1), giorni:r.giorni.slice().sort()}));
   // su ogni giornata del lavoro: solo chi ci lavora quel giorno (squadra nel piano + riga in nota)
   const aggProd=!!(document.getElementById('sq-prest')||{}).checked; let giorniAgg=0;
   _gruppoDi(s).forEach(x=>{ const px=_prodDi(x); const mie=righe.filter(r=>r.giorni.includes(x.data)); px.squadra=mie;
     const serv=mie.find(r=>/service/i.test(r.ruolo)); if(serv && !px.service) px.service=serv.nome;
     if(aggProd && _squadraInPrestazioni(x, mie)) giorniAgg++;
     const rn=(x.note||'').split('|').map(l=>l.trim()).filter(Boolean).filter(l=>!/^👷 Squadra:/.test(l));
-    if(mie.length) rn.push('👷 Squadra: '+mie.map(r=>r.nome+(r.ruolo?' ('+r.ruolo+')':'')).join(', '));
+    if(mie.length) rn.push('👷 Squadra: '+mie.map(_sqEtic).join(', '));
     x.note=rn.join(' | '); });
   p.squadra=righe.filter(r=>r.giorni.includes(s.data)); if(!p.squadra.length) p.squadra=righe;
   if(inviatoA){ p.invii=p.invii||{}; const prev=(p.invii.squadra&&p.invii.squadra.via)||''; p.invii.squadra={ts:new Date().toISOString().slice(0,10), via:(prev?prev+', ':'')+'WhatsApp a '+inviatoA}; }
