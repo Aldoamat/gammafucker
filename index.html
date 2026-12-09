@@ -246,7 +246,7 @@ input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;w
 <!-- HEADER -->
 <div class="hdr">
   <div class="hdr-l">
-    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v199</span></h1>
+    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v200</span></h1>
   </div>
   <div class="hdr-r">
     <button class="hbtn purple" onclick="openCalModal()">📅 Cal</button>
@@ -730,6 +730,15 @@ input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;w
       Spettacoli estratti automaticamente dalle mail di programmazione. Nessuno viene inserito finché non lo approvi.
     </p>
     <div id="prop-scan-stato" style="font-size:10px;color:var(--text3);margin-bottom:12px;"></div>
+    <div class="admin-only" style="margin-bottom:12px;padding:10px;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rsm);">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+        <div style="font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--text3);">📥 Elenco eventi Gamma (TeamSystem)</div>
+        <label class="btn btn-o btn-sm" style="cursor:pointer;">📂 Scegli .xls<input type="file" accept=".xls,.xlsx" style="display:none" onchange="importaElencoGamma(this.files[0]);this.value=''"></label>
+      </div>
+      <div style="font-size:10px;color:var(--text2);margin-top:4px;">L'export "Riepilogo Programmazione" del gestionale: propone gli eventi che mancano e, su quelli già presenti, accordi, n° ordine, orari e referente della compagnia. Niente cachet. Non scrive nulla finché non confermi.</div>
+      <div id="gx-stato" style="font-size:10px;color:var(--text3);margin-top:6px;"></div>
+      <div id="gx-box" style="margin-top:6px;"></div>
+    </div>
     <div class="admin-only" style="margin-bottom:12px;padding:10px;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rsm);">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
         <div style="font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--text3);">📂 Calendari dei teatri (Word Pesaro · Excel Urbino/Fabriano)</div>
@@ -2652,6 +2661,162 @@ function _calGiaPresente(ev){
   ev.stato = spazio.length ? 'spazio' : 'nuovo';
   return spazio;
 }
+
+// ══════════════ IMPORT ELENCO EVENTI GAMMA (TeamSystem, "Riepilogo Programmazione INTERNO") ══════════════
+// Il report Crystal è a blocchi: riga "Data inizio/Data fine/Nr repliche/Luogo/Orario feriale" + valori,
+// "Descrizione/Famiglia/Orario festivo" + titolo, poi n° ordine, Rassegna, Accordi, Fornitore (Compagnia), Referente.
+// Le colonne si leggono dalle etichette, non da posizioni fisse.
+let _gxVoci=[];
+function _gxData(v){
+  if(v===''||v==null) return '';
+  if(typeof v==='number' && v>20000 && v<80000){ const d=new Date(Date.UTC(1899,11,30)+Math.round(v)*864e5); return d.toISOString().slice(0,10); }
+  if(v instanceof Date){ const d=new Date(v.getTime()+12*3600e3); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  const m=String(v).match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/); if(m) return (m[3].length===2?'20'+m[3]:m[3])+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+  const m2=String(v).match(/^(\d{4})-(\d{2})-(\d{2})/); return m2?m2[0]:'';
+}
+function _gxOra(v){ if(v===''||v==null) return ''; if(typeof v==='number'){ const h=Math.floor(v), mi=Math.round((v-h)*100); return String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0'); } return String(v).trim().replace(/\b(\d{1,2})\.(\d{2})\b/g,'$1:$2'); }
+function _gxParse(rows){
+  const txt=v=>String(v==null?'':v).trim();
+  const col=(r,lab)=>(r||[]).findIndex(v=>txt(v).toLowerCase()===lab.toLowerCase());
+  const vicino=(r,c)=>{ if(!r||c<0) return ''; for(const k of [c,c-1,c+1,c-2,c+2]){ if(k>=0 && txt(r[k])!=='') return r[k]; } return ''; };
+  const starts=[]; rows.forEach((r,i)=>{ if((r||[]).some(v=>txt(v)==='Data inizio')) starts.push(i); });
+  const out=[];
+  starts.forEach((s,bi)=>{
+    const fine=bi+1<starts.length?starts[bi+1]:rows.length; const L=rows[s], V=rows[s+1]||[], L2=rows[s+2]||[], V2=rows[s+3]||[];
+    const cI=col(L,'Data inizio'), cF=col(L,'Data fine'), cR=col(L,'Nr repliche'), cLu=col(L,'Luogo spettacolo'), cOF=col(L,'Orario Feriale');
+    const cCom=col(rows[s-1],'Comune'), cD=col(L2,'Descrizione'), cOS=col(L2,'Orario Festivo');
+    const e={ inizio:_gxData(vicino(V,cI)), fine:_gxData(vicino(V,cF)), repliche:+vicino(V,cR)||1, comune:txt(vicino(V,cCom>=0?cCom:25)), luogo:txt(vicino(V,cLu)),
+      orFer:_gxOra(cOF>=0?V[cOF]:''), titolo:txt(vicino(V2,cD)), orFest:_gxOra(cOS>=0?V2[cOS]:''), famiglia:'', ordine:'', rassegna:'', accordi:'', compagnia:'', referente:'' };
+    if(!e.fine) e.fine=e.inizio;
+    for(let i=s+2;i<fine;i++) (rows[i]||[]).forEach(v=>{ const t=txt(v); let m;
+      if((m=t.match(/^Famiglia:\s*(.*)$/i))) e.famiglia=m[1].trim();
+      else if((m=t.match(/^Rassegna:\s*(.*)$/i))) e.rassegna=m[1].trim();
+      else if((m=t.match(/^Accordi:\s*(.*)$/i))) e.accordi=m[1].trim();
+      else if((m=t.match(/^Fornitore \(Compagnia\):\s*(.*)$/i))) e.compagnia=m[1].trim();
+      else if((m=t.match(/^Referente:\s*(.*)$/i))) e.referente=m[1].trim();
+      else if(/^\d+\/[A-Z]{1,4}$/.test(t)) e.ordine=t; });
+    if(e.inizio && e.titolo) out.push(e);
+  });
+  return out;
+}
+function _gxCitta(c){ const k=Object.keys(teatriDB||{}).find(x=>_cittaEq(x,c)); return k||_normTxt(c); }
+function _gxContatto(e){
+  if(!e.compagnia && !e.referente) return null;
+  let r=e.referente||''; const email=(r.match(/[\w.+-]+@[\w.-]+\.\w+/)||[''])[0]; r=r.replace(email,'');
+  r=r.replace(/\S*@\S*/g,'');   // email troncata dal report ("mattei@khor"): inutilizzabile
+  const tel=((r.match(/\+?\d[\d\s./-]{6,}\d/)||[''])[0]).replace(/\s+/g,' ').trim(); r=r.replace(tel,'');
+  r=r.replace(/\b(organizz|tecnic|produz|amministr|ufficio|uff\.)\w*.*$/i,'').replace(/[\s\-–,;:]+$/,'').replace(/\s+/g,' ').trim();
+  return {nome:r, compagnia:e.compagnia||'', telefono:tel, email, ruolo:'referente compagnia'};
+}
+function _gxNotaOrari(e){ const p=[]; if(e.orFer) p.push('feriale '+e.orFer); if(e.orFest) p.push('festivo '+e.orFest); return p.length?'Orari: '+p.join(' · '):''; }
+function _gxManifGuess(e, perRassegna){
+  if(perRassegna[e.rassegna]) return perRassegna[e.rassegna];
+  const f=(e.famiglia||'').toUpperCase(); if(f==='P') return 'STAGIONE DI PROSA'; if(f==='D') return 'STAGIONE DI DANZA'; if(f==='PR'||f==='DR') return 'STAGIONE TEATRO RAGAZZI';
+  return String(e.rassegna||'').replace(/\s*\d{4}([\/-]\d{2,4})?\s*$/,'').trim().toUpperCase();
+}
+function _gxConfronta(e){
+  const ord=e.ordine; let giorni=[];
+  if(ord){ const re=new RegExp('(^|[^0-9])'+ord.replace('/','\\/')+'(?![A-Z0-9])'); giorni=data.filter(s=>re.test(s.note||'')); }
+  if(!giorni.length){
+    const per=data.filter(s=>_cittaEq(s.citta,e.comune) && s.data>=e.inizio && s.data<=e.fine);
+    const parole=_fattTokens(e.titolo).filter(t=>t.length>=5);
+    giorni=per.filter(s=>_simTitolo(e.titolo,s.spett)>=.6 || parole.some(w=>_normTxt(s.spett).includes(w)));
+  }
+  const agg=[]; if(giorni.length){
+    const nota=_gxNotaOrari(e), c=_gxContatto(e);
+    if(e.accordi && giorni.some(s=>!(s.accordi||'').trim())) agg.push('accordi');
+    if(ord && giorni.some(s=>!(s.note||'').includes(ord))) agg.push('n° ordine');
+    if(nota && giorni.some(s=>!/Orari:/.test(s.note||''))) agg.push('orari');
+    if(c && giorni.some(s=>!(s.contatti||[]).some(x=>_normTxt(x.compagnia||'')===_normTxt(c.compagnia) && _normTxt(x.nome||'')===_normTxt(c.nome)))) agg.push('referente');
+    const diversi=e.accordi && giorni.some(s=>(s.accordi||'').trim() && _normTxt(s.accordi)!==_normTxt(e.accordi));
+    return {stato:agg.length?'aggiorna':'ok', giorni, agg, diversi};
+  }
+  return {stato:'nuovo', giorni:[], agg:[]};
+}
+async function importaElencoGamma(file){
+  if(!file) return; const st=document.getElementById('gx-stato'); st.textContent='⏳ leggo '+file.name+'…';
+  try{
+    if(typeof XLSX==='undefined') throw new Error('libreria Excel non caricata (serve connessione)');
+    const wb=XLSX.read(await file.arrayBuffer(), {type:'array', cellDates:false});
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, raw:true, defval:''});
+    const ev=_gxParse(rows); if(!ev.length) throw new Error('nessun evento riconosciuto: è l\'export "Riepilogo Programmazione"?');
+    const oggi=new Date().toISOString().slice(0,10);
+    _gxVoci=ev.map(e=>({e, ...(_gxConfronta(e))}));
+    // manifestazione per rassegna, imparata dagli eventi già presenti
+    const conta={}; _gxVoci.filter(v=>v.giorni.length&&v.e.rassegna).forEach(v=>{ const m=v.giorni[0].manif; if(!m) return; const k=v.e.rassegna; conta[k]=conta[k]||{}; conta[k][m]=(conta[k][m]||0)+1; });
+    const perR={}; Object.keys(conta).forEach(k=>{ perR[k]=Object.entries(conta[k]).sort((a,b)=>b[1]-a[1])[0][0]; });
+    _gxVoci.forEach(v=>{ v.annullato=/^(RINVIAT|ANNULLAT|SOSPES)/i.test(v.e.titolo); v.passato=v.e.fine<oggi;
+      v.manif=_gxManifGuess(v.e, perR); v.sel = v.stato==='aggiorna' || (v.stato==='nuovo' && !v.annullato && !v.passato); });
+    const n=k=>_gxVoci.filter(v=>v.stato===k).length;
+    st.textContent=`${ev.length} eventi nel file · ${n('nuovo')} mancanti · ${n('aggiorna')} da completare · ${n('ok')} già a posto`;
+    _gxRender();
+  }catch(e){ st.textContent='⚠️ '+e.message; }
+}
+function _gxRender(){
+  const esc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  const fd=d=>d?d.split('-').reverse().slice(0,2).join('/'):'';
+  const manifs=[...new Set(data.map(s=>s.manif).filter(Boolean))].sort();
+  const riga=(v,i)=>{ const e=v.e; const per=e.inizio===e.fine?fd(e.inizio):fd(e.inizio)+'→'+fd(e.fine);
+    return `<div style="display:flex;gap:6px;align-items:flex-start;padding:5px 0;border-bottom:1px solid var(--border);${v.annullato||v.passato?'opacity:.65;':''}">
+      <input type="checkbox" class="gx-chk" data-i="${i}" ${v.sel?'checked':''} onchange="_gxVoci[${i}].sel=this.checked" style="width:15px;height:15px;margin-top:2px;flex:none;">
+      <div style="flex:1;min-width:0;font-size:11px;line-height:1.45;">
+        <div><b>${per}</b> · ${esc(e.comune)} · ${esc(e.luogo)} — <b>${esc(e.titolo)}</b>${e.repliche>1?' <span style="color:var(--purple);">('+e.repliche+' repliche)</span>':''}${v.annullato?' <span style="color:var(--red);">annullato/rinviato</span>':''}${v.passato?' <span style="color:var(--text3);">già passato</span>':''}</div>
+        <div style="font-size:10px;color:var(--text3);">${esc(e.ordine)} · ${esc(e.rassegna)}${e.accordi?' · accordi: '+esc(e.accordi):''}${e.compagnia?' · '+esc(e.compagnia):''}${e.referente?' ('+esc(e.referente)+')':''}${(e.orFer||e.orFest)?' · '+esc(_gxNotaOrari(e)):''}</div>
+        ${v.stato==='aggiorna'?`<div style="font-size:10px;color:#f59e0b;">➕ aggiunge: ${v.agg.join(', ')} su ${v.giorni.length} giornat${v.giorni.length===1?'a':'e'} (${esc(v.giorni[0].spett)})${v.diversi?' · ⚠️ accordi già scritti diversi: non li tocco':''}</div>`:''}
+        ${v.stato==='nuovo'?`<div style="display:flex;gap:4px;align-items:center;margin-top:3px;"><span style="font-size:10px;color:var(--text3);">manifestazione</span><input list="gx-manif" value="${esc(v.manif)}" oninput="_gxVoci[${i}].manif=this.value" style="flex:1;font-size:10px;padding:2px 6px;"></div>`:''}
+      </div></div>`; };
+  const sez=(tit,k,col)=>{ const idx=_gxVoci.map((v,i)=>v.stato===k?i:-1).filter(i=>i>=0); if(!idx.length) return '';
+    return `<div style="margin-top:8px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:${col};display:flex;justify-content:space-between;"><span>${tit} (${idx.length})</span><span><button class="iBtn" style="font-size:9px;padding:1px 6px;" onclick="_gxTutti('${k}',true)">tutti</button> <button class="iBtn" style="font-size:9px;padding:1px 6px;" onclick="_gxTutti('${k}',false)">nessuno</button></span></div>`+idx.map(i=>riga(_gxVoci[i],i)).join(''); };
+  const nOk=_gxVoci.filter(v=>v.stato==='ok').length;
+  document.getElementById('gx-box').innerHTML=`<datalist id="gx-manif">${manifs.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>`
+    +sez('🆕 Mancanti nell\'archivio','nuovo','#34d399')+sez('✏️ Già presenti, da completare','aggiorna','#f59e0b')
+    +(nOk?`<div style="font-size:10px;color:var(--text3);margin-top:8px;">✓ ${nOk} eventi già presenti e completi</div>`:'')
+    +`<div style="display:flex;gap:8px;margin-top:10px;"><button class="btn btn-p" style="flex:1;" onclick="confermaElencoGamma()">✓ Applica le voci spuntate</button><button class="btn btn-o" onclick="_gxVoci=[];document.getElementById('gx-box').innerHTML='';document.getElementById('gx-stato').textContent=''">Chiudi</button></div>`;
+}
+function _gxTutti(k,on){ _gxVoci.forEach(v=>{ if(v.stato===k) v.sel=on; }); _gxRender(); }
+function _gxGiorniNuovi(e){
+  const out=[e.inizio]; if(e.fine && e.fine!==e.inizio){
+    const d0=new Date(e.inizio+'T12:00:00'), d1=new Date(e.fine+'T12:00:00'); const nGiorni=Math.round((d1-d0)/864e5)+1;
+    if(nGiorni===e.repliche){ for(let k=1;k<nGiorni;k++){ const d=new Date(d0.getTime()+k*864e5); out.push(d.toISOString().slice(0,10)); } }
+    else out.push(e.fine);
+  }
+  return out;
+}
+function confermaElencoGamma(){
+  const sel=_gxVoci.filter(v=>v.sel && v.stato!=='ok'); if(!sel.length){ toast('Nessuna voce spuntata', true); return; }
+  const prima=_undoSnapshot(); let nNuovi=0, nAgg=0; let idBase=Date.now();
+  sel.forEach(v=>{ const e=v.e; const nota=_gxNotaOrari(e), c=_gxContatto(e);
+    const completa=s=>{ let ch=false;
+      if(e.accordi && !(s.accordi||'').trim()){ s.accordi=e.accordi; ch=true; }
+      const pezzi=(s.note||'').split('|').map(x=>x.trim()).filter(Boolean);
+      if(e.ordine && !(s.note||'').includes(e.ordine)){ pezzi.push('Ordine '+e.ordine); ch=true; }
+      if(nota && !/Orari:/.test(s.note||'')){ pezzi.push(nota); ch=true; }
+      if(ch) s.note=pezzi.join(' | ');
+      if(c){ s.contatti=s.contatti||[]; if(!s.contatti.some(x=>_normTxt(x.compagnia||'')===_normTxt(c.compagnia) && _normTxt(x.nome||'')===_normTxt(c.nome))){ s.contatti.push({...c}); ch=true; } }
+      if(ch){ s.ts=new Date().toISOString(); } return ch; };
+    if(v.stato==='aggiorna'){ let ch=false; v.giorni.forEach(s=>{ if(completa(s)) ch=true; }); if(ch) nAgg++; return; }
+    // nuovo: una giornata per data (repliche consecutive se il conto torna, altrimenti debutto + ultima)
+    const citta=_gxCitta(e.comune), teatro=_calTeatro(e.luogo, citta)||_normTxt(e.luogo);
+    if(!teatriDB[citta]) teatriDB[citta]=[]; if(teatro && !teatriDB[citta].some(t=>_teatroEq(t,teatro))) teatriDB[citta].push(teatro);
+    const giorni=_gxGiorniNuovi(e); let deb=null;
+    giorni.forEach((d,k)=>{ const rec={id:idBase++, data:d, citta, teatro, spett:e.titolo.toUpperCase(), manif:String(v.manif||'').trim().toUpperCase(),
+        nm:0,tm:tariffe.m,sm:0,ne:0,te:tariffe.e,se:0,nf:0,tf:tariffe.f,sf:0,totale:0, note:'', accordi:'', contatti:[],
+        fatturato:false, fromGamma:true, ts:new Date().toISOString()};
+      if(deb) rec.replicaOf=deb.id;
+      completa(rec); if(!rec.note.includes('Da gestionale')) rec.note=(rec.note?rec.note+' | ':'')+'Da gestionale '+(e.rassegna||'')+(e.repliche>1&&giorni.length<e.repliche&&e.fine!==e.inizio?' ('+e.repliche+' repliche '+e.inizio.split('-').reverse().join('/')+'–'+e.fine.split('-').reverse().join('/')+': controlla le date)':'');
+      data.push(rec); if(!deb) deb=rec; });
+    nNuovi++;
+  });
+  data.sort((a,b)=>a.data.localeCompare(b.data));
+  _undoRegistra(prima, 'Import elenco Gamma');
+  sv('spettacoli', data); sv('teatriDB', teatriDB); window._pullBlockUntil=Date.now()+30000;
+  try{ updateDatalist(); buildMesiFilter(); }catch(e){} renderList();
+  if(ld('sheetsUrl','')){ setTimeout(()=>pushSheets(true),400); setTimeout(()=>{ try{ pushConfig(true); }catch(e){} },900); }
+  toast(`✓ Gamma: ${nNuovi} eventi nuovi, ${nAgg} completati`);
+  const st=document.getElementById('gx-stato'); st.textContent+=` — applicato: ${nNuovi} nuovi, ${nAgg} completati (annullabile con "Annulla ultimo inserimento" in Fornitori)`;
+  _gxVoci=_gxVoci.map(v=>({...v, ...(_gxConfronta(v.e))})); _gxRender();
+}
+
 let _calVoci=[];
 async function importaCalendarioWord(files){
   if(!files||!files.length) return;
@@ -3977,7 +4142,7 @@ function _rigaFirma(r){
 }
 // ── Protezione cancellazioni: il foglio tiene ogni spettacolo che non arriva nell'invio,
 // tranne quelli eliminati di proposito qui (deletedIds) con il codice di cancellazione ──
-const APP_VER = +('GammaFucker v199'.match(/\d+/)[0]);
+const APP_VER = +('GammaFucker v200'.match(/\d+/)[0]);
 function _syncExtra(){ let el=[]; try{ el=JSON.parse(ld('deletedIds','[]'))||[]; }catch(e){} return { ver:APP_VER, elimina:el, codice:ld('codiceElimina',''), collab:IS_COLLAB?1:0 }; }
 function _chiediCodiceElimina(){
   const c=ld('codiceElimina',''); if(c) return c;
@@ -7458,7 +7623,7 @@ function generaReportPDF(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v199</span>
+    <span>Report generato da GammaFucker v200</span>
   </div>
   </body></html>`;
 
@@ -7564,7 +7729,7 @@ function generaReportCitta(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v199</span>
+    <span>Report generato da GammaFucker v200</span>
   </div>
   </body></html>`;
 
@@ -7668,7 +7833,7 @@ function _reportSpettacoli(lista, descrizione, opts){
     <div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati · ${fmt(totFat)}</div></div>
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v199</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v200</span></div>
   </body></html>`;
   if(opts.ritorna) return html;
   const w=window.open('','_blank','width=900,height=720'); w.document.write(html); w.document.close();
@@ -7741,7 +7906,7 @@ function generaReportStagione(){
     ${IS_COLLAB?'':`<div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati</div></div>`}
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v199</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v200</span></div>
   </body></html>`;
 
   const w = window.open('','_blank','width=860,height=700');
