@@ -246,7 +246,7 @@ input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;w
 <!-- HEADER -->
 <div class="hdr">
   <div class="hdr-l">
-    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v200</span></h1>
+    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v201</span></h1>
   </div>
   <div class="hdr-r">
     <button class="hbtn purple" onclick="openCalModal()">📅 Cal</button>
@@ -4142,7 +4142,7 @@ function _rigaFirma(r){
 }
 // ── Protezione cancellazioni: il foglio tiene ogni spettacolo che non arriva nell'invio,
 // tranne quelli eliminati di proposito qui (deletedIds) con il codice di cancellazione ──
-const APP_VER = +('GammaFucker v200'.match(/\d+/)[0]);
+const APP_VER = +('GammaFucker v201'.match(/\d+/)[0]);
 function _syncExtra(){ let el=[]; try{ el=JSON.parse(ld('deletedIds','[]'))||[]; }catch(e){} return { ver:APP_VER, elimina:el, codice:ld('codiceElimina',''), collab:IS_COLLAB?1:0 }; }
 function _chiediCodiceElimina(){
   const c=ld('codiceElimina',''); if(c) return c;
@@ -4216,6 +4216,13 @@ async function fetchAndMerge(url){
 
 async function pushSheets(silent=false){
   if(IS_COLLAB) return;
+  // un invio alla volta: se ne parte un altro mentre il primo è in viaggio, lo ripeto appena il primo finisce
+  if(window._pushInCorso){ window._pushDiNuovo=true; return; }
+  window._pushInCorso=true;
+  try{ return await _pushSheetsUno(silent); }
+  finally{ window._pushInCorso=false; if(window._pushDiNuovo){ window._pushDiNuovo=false; setTimeout(()=>pushSheets(true), 400); } }
+}
+async function _pushSheetsUno(silent=false){
   const url=ld('sheetsUrl','');
   if(!url){if(!silent)toast('Configura URL in ⚙️ Config → Google Sheets',true);return;}
   const btn=document.getElementById('pushBtn');btn.classList.add('busy');
@@ -4280,6 +4287,10 @@ async function pushSheets(silent=false){
 
     // ── INVIO ──────────────────────────────────────────────────────────────
     const autore=ld('nomeUtente','Utente');
+    // base di sincronizzazione = ESATTAMENTE ciò che parte adesso. Prima era presa da `data` a invio finito:
+    // una spunta fatta mentre l'invio era in viaggio (es. Chiara l'11) finiva nella base senza essere stata inviata,
+    // e al giro dopo sembrava "non toccata" → vinceva il foglio e la spunta spariva.
+    const _firmeInviate={}; data.forEach(r=>{ _firmeInviate[String(r.id)]=_rigaFirma(r); });
     const body=JSON.stringify({action:'sync',..._syncExtra(),data:buildPayload(),autore,timestamp:Date.now()});
     let sent=false;
 
@@ -4289,6 +4300,7 @@ async function pushSheets(silent=false){
         try{
           const json=await res.json();
           if(json.result&&json.result.startsWith('locked')){
+            sv('pushPending', String(Date.now())); _syncPendingUI();   // riprova da solo, la modifica non è persa
             if(!silent)toast(`🔒 ${json.lockedBy||'un collaboratore'} sta inviando, riprova`,true);
             return;
           }
@@ -4307,7 +4319,7 @@ async function pushSheets(silent=false){
     }
 
     if(sent){
-      _syncBaseDa(data); sv('pushPending', ''); _syncPendingUI();
+      sv('syncBase', JSON.stringify(_firmeInviate)); sv('pushPending', ''); _syncPendingUI();
       sv('lastPullTs',Date.now());
       updateSyncInfo(autore,Date.now());
       if(!silent)toast(`✓ ${data.length} spettacoli inviati a Sheets!`);
@@ -7623,7 +7635,7 @@ function generaReportPDF(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v200</span>
+    <span>Report generato da GammaFucker v201</span>
   </div>
   </body></html>`;
 
@@ -7729,7 +7741,7 @@ function generaReportCitta(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v200</span>
+    <span>Report generato da GammaFucker v201</span>
   </div>
   </body></html>`;
 
@@ -7833,7 +7845,7 @@ function _reportSpettacoli(lista, descrizione, opts){
     <div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati · ${fmt(totFat)}</div></div>
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v200</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v201</span></div>
   </body></html>`;
   if(opts.ritorna) return html;
   const w=window.open('','_blank','width=900,height=720'); w.document.write(html); w.document.close();
@@ -7906,7 +7918,7 @@ function generaReportStagione(){
     ${IS_COLLAB?'':`<div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati</div></div>`}
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v200</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v201</span></div>
   </body></html>`;
 
   const w = window.open('','_blank','width=860,height=700');
