@@ -1,4 +1,4 @@
-// ── SPETTACOLI APP SCRIPT v196 ──
+// ── SPETTACOLI APP SCRIPT v197 ──
 
 function doPost(e) {
   var props = PropertiesService.getScriptProperties();
@@ -63,7 +63,7 @@ function doPost(e) {
 
       var aiJson = _aiFetch(apiKey, { max_tokens: 16000, messages: messages }, body.action === 'ai_pdf' ? 'fatture/pdf' : 'testo');
       var text = '';
-      if(aiJson.content && aiJson.content[0]){
+      if(!aiJson.error && aiJson.content && aiJson.content[0]){
         text = aiJson.content[0].text || '';
       } else if(aiJson.error){
         // Errore API Anthropic — restituisce dettaglio
@@ -1506,6 +1506,15 @@ function _aiFetch(KEY, payload, uso) {
   // modello non più disponibile (nome vecchio): riprovo col predefinito, così l'app non si blocca
   if (j.error && /not_found/i.test(String(j.error.type)) && modello !== MODELLO_AI_DEFAULT) { modello = MODELLO_AI_DEFAULT; j = chiama(modello); }
   _registraConsumoAI(uso || 'altro', modello, j.usage, !!j.error);
+  // I modelli nuovi possono rispondere con più blocchi (es. un blocco di ragionamento prima del testo):
+  // tutti i chiamanti leggono content[0].text, quindi qui riunisco i soli blocchi di testo in un blocco unico.
+  if (!j.error && j.content && j.content.length) {
+    var testo = j.content.filter(function(b){ return b && b.type === 'text' && b.text; }).map(function(b){ return b.text; }).join('\n');
+    if (testo) j.content = [{ type: 'text', text: testo }];
+    else j.error = { type: 'risposta_vuota', message: 'il modello non ha restituito testo (stop_reason: ' + (j.stop_reason || '?') + ', blocchi: ' + j.content.map(function(b){ return b && b.type; }).join(',') + ')' };
+  } else if (!j.error && (!j.content || !j.content.length)) {
+    j.error = { type: 'risposta_vuota', message: 'nessun contenuto (stop_reason: ' + (j.stop_reason || '?') + ')' };
+  }
   return j;
 }
 // Registro per giorno: chiamate, token in/out, per uso e per modello. Tenuto per 90 giorni.
