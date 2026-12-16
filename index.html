@@ -246,7 +246,7 @@ input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;w
 <!-- HEADER -->
 <div class="hdr">
   <div class="hdr-l">
-    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v203</span></h1>
+    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v204</span></h1>
   </div>
   <div class="hdr-r">
     <button class="hbtn purple" onclick="openCalModal()">📅 Cal</button>
@@ -3994,7 +3994,7 @@ function _riassuntoPrestHtml(giorni){
   const fmt=d=>{ try{ return new Date(d+'T12:00:00').toLocaleDateString('it-IT',{weekday:'short',day:'2-digit',month:'short'}); }catch{ return d; } };
   const sig=x=>[['nm','M'],['ne','E'],['nfo','Fo'],['nsa','Sa'],['nf','F']].filter(([k])=>+x[k]>0).map(([k,l])=>`<b>${+x[k]}</b>${l}`).join(' · ');
   const righe=giorni.filter(x=>sig(x)).map(x=>`<div style="display:flex;justify-content:space-between;gap:8px;"><span style="color:var(--text3);">${x.residenza?'🏠':x.premontaggio?'🔧':x.replicaOf?'🔁':'🎭'} ${fmt(x.data)}</span><span>${sig(x)}</span></div>`).join('');
-  const R=_rifattDi(giorni[0]); const e=_rifattEtichetta(R);
+  const R=_rifattEff(giorni[0]); const e=_rifattEtichetta(R);
   return `<div${click} style="margin:4px 0 8px auto;max-width:280px;font-size:10px;line-height:1.5;padding:5px 9px;background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.25);border-radius:6px;${IS_COLLAB?'':'cursor:pointer;'}">
     ${IS_COLLAB&&!R?'':`<div style="font-size:9px;font-weight:700;color:${e.col};margin-bottom:2px;">💶 ${e.txt}</div>`}
     <div style="color:var(--green);font-weight:700;margin-bottom:2px;">${tot.split(' · ').map(x=>x.replace(/</g,'&lt;')).join('<br>')}</div>${righe}
@@ -4142,7 +4142,7 @@ function _rigaFirma(r){
 }
 // ── Protezione cancellazioni: il foglio tiene ogni spettacolo che non arriva nell'invio,
 // tranne quelli eliminati di proposito qui (deletedIds) con il codice di cancellazione ──
-const APP_VER = +('GammaFucker v203'.match(/\d+/)[0]);
+const APP_VER = +('GammaFucker v204'.match(/\d+/)[0]);
 function _syncExtra(){ let el=[]; try{ el=JSON.parse(ld('deletedIds','[]'))||[]; }catch(e){} return { ver:APP_VER, elimina:el, codice:ld('codiceElimina',''), collab:IS_COLLAB?1:0 }; }
 function _chiediCodiceElimina(){
   const c=ld('codiceElimina',''); if(c) return c;
@@ -7640,7 +7640,7 @@ function generaReportPDF(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v203</span>
+    <span>Report generato da GammaFucker v204</span>
   </div>
   </body></html>`;
 
@@ -7746,7 +7746,7 @@ function generaReportCitta(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v203</span>
+    <span>Report generato da GammaFucker v204</span>
   </div>
   </body></html>`;
 
@@ -7782,7 +7782,11 @@ function _reportSpettacoli(lista, descrizione, opts){
   const spett=lista.slice().sort((a,b)=>a.data.localeCompare(b.data));
   const esc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;');
   const noteDi=x=>opts.note?(x.note||'').split('|').map(l=>l.trim()).filter(l=>l && !/^⚠/.test(l) && !/^👷 Squadra:/.test(l)):[];
-  const cellaFatt=x=>{ const n=noteDi(x); return (esc(_fatturazioneTesto(x))||(n.length?'':'<span style="color:#9ca3af;">—</span>'))+(n.length?`<div style="margin-top:3px;color:#6b7280;font-size:9px;">${n.map(esc).join('<br>')}</div>`:''); };
+  // le fatture dei fornitori sono un costo AMAT: si vedono a parte, in grigio, e non entrano in "cosa fatturiamo"
+  const cellaFatt=x=>{ const tutte=noteDi(x); const fatt=tutte.filter(l=>/^Fattura\s+n/i.test(l)), n=tutte.filter(l=>!/^Fattura\s+n/i.test(l));
+    return (esc(_fatturazioneTesto(x))||(n.length||fatt.length?'':'<span style="color:#9ca3af;">—</span>'))
+      +(n.length?`<div style="margin-top:3px;color:#6b7280;font-size:9px;">${n.map(esc).join('<br>')}</div>`:'')
+      +(fatt.length?`<div style="margin-top:3px;color:#9ca3af;font-size:8.5px;font-style:italic;">fatture fornitori (costo AMAT, non si rifatturano):<br>${fatt.map(esc).join('<br>')}</div>`:''); };
   const totale=spett.reduce((a,s)=>a+(+s.totale||0),0), fatturati=spett.filter(s=>s.fatturato).length, totFat=spett.filter(s=>s.fatturato).reduce((a,s)=>a+(+s.totale||0),0);
   const fmt=v=>v>0?'€ '+(+v).toLocaleString('it-IT',{minimumFractionDigits:2}):'—';
   const fmtD=d=>{ try{ return new Date(d+'T12:00:00').toLocaleDateString('it-IT',{weekday:'short',day:'2-digit',month:'short',year:'2-digit'}); }catch{ return d||'—'; } };
@@ -7793,7 +7797,7 @@ function _reportSpettacoli(lista, descrizione, opts){
     const tipoDi=x=>x.residenza?'🏠 residenza':x.premontaggio?'🔧 premontaggio':x.replicaOf?'🔁 replica':'🎭 spettacolo';
     // sotto l'importo: stato della rifatturazione secondo "Chi paga" (niente → a carico AMAT, in parte → quanto)
     const statoRif=x=>{ if(x.fatturato) return '<div style="font-size:8px;font-weight:600;color:#059669;">✓ fatturato</div>'; if(!(+x.totale>0)) return '';
-      const R=_rifattDi(x); if(R&&R.modo==='niente') return '<div style="font-size:8px;font-weight:600;color:#64748b;">niente da fatturare · a carico AMAT</div>';
+      const R=_rifattEff(x); if(R&&R.modo==='niente') return '<div style="font-size:8px;font-weight:600;color:#64748b;">niente da fatturare · a carico AMAT</div>';
       if(R&&R.modo==='parte'){ let si=0; try{ si=_rifattConti([x]).totSi; }catch(e){} return si>0?`<div style="font-size:8px;font-weight:600;color:#d97706;">da fatturare ${fmt(si)}</div>`:'<div style="font-size:8px;font-weight:600;color:#64748b;">niente da fatturare · a carico AMAT</div>'; }
       return '<div style="font-size:8px;font-weight:600;color:#d97706;">da fatturare</div>'; };
     const cellaImp=x=>`<td style="padding:6px 10px;font-size:10px;text-align:right;white-space:nowrap;vertical-align:top;font-weight:700;color:${x.fatturato?'#059669':'#1a1a2e'};">${fmt(x.totale)}${statoRif(x)}</td>`;
@@ -7850,7 +7854,7 @@ function _reportSpettacoli(lista, descrizione, opts){
     <div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati · ${fmt(totFat)}</div></div>
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v203</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v204</span></div>
   </body></html>`;
   if(opts.ritorna) return html;
   const w=window.open('','_blank','width=900,height=720'); w.document.write(html); w.document.close();
@@ -7923,7 +7927,7 @@ function generaReportStagione(){
     ${IS_COLLAB?'':`<div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati</div></div>`}
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v203</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v204</span></div>
   </body></html>`;
 
   const w = window.open('','_blank','width=860,height=700');
@@ -11049,10 +11053,22 @@ async function _avvisaFatturaElaborata(forn, num, extra){
 const RIF_VOCI=[['m','Macchinisti'],['e','Elettricisti'],['fo','Fonici'],['sa','Sarte'],['f','Facchini'],['srv','Service / noleggi'],['alt','Altre spese']];
 const _RIF_TEC={m:['nm','tm'], e:['ne','te'], fo:['nfo','tfo'], sa:['nsa','tsa'], f:['nf','tf']};
 function _rifattDi(s){ const m=_principaleDi(s)||s; if(m.rifatt && m.rifatt.modo) return m.rifatt; const g=_gruppoDi(m).find(x=>x.rifatt && x.rifatt.modo); return g?g.rifatt:null; }
-function _rifattPaga(R, cat, key){ if(!R) return null; if(key && R.sel && Object.prototype.hasOwnProperty.call(R.sel, key)) return !!R.sel[key]; if(R.modo==='tutto') return true; if(R.modo==='niente') return false; return !!(R.voci||{})[cat]; }
+function _rifattPaga(R, cat, key){ if(!R) return null; if(key && R.sel && Object.prototype.hasOwnProperty.call(R.sel, key)) return !!R.sel[key]; if(R.modo==='tutto') return true; if(R.modo==='niente') return false;
+  if(R.def && !Object.prototype.hasOwnProperty.call(R.voci||{}, cat)) return true;   // proposta dagli accordi: ciò che non è nominato va alla compagnia
+  return !!(R.voci||{})[cat]; }
+// Scelta effettiva: quella salvata in "Chi paga"; se manca, regola di Aldo (16/12): si guarda negli accordi del gestionale
+// cosa è a carico AMAT/organizzatore; tutto il resto, e tutto quando gli accordi non dicono niente, è a carico della compagnia.
+function _rifattEff(s){
+  const R=_rifattDi(s); if(R) return R;
+  const m=_principaleDi(s)||s; const acc=[...new Set([m, ..._gruppoDi(m)].map(x=>x.accordi).filter(Boolean))].join('. ');
+  const d=_rifattDaAccordi(acc);
+  if(d) return {...d, def:true, derivato:true};
+  return {modo:'tutto', voci:{}, derivato:true};
+}
 function _rifattChiaveNota(l){ return _normTxt(String(l).replace(/^Fattura\s+n\.?\s*\S+\s+/i,'').replace(/\s*\(preconsuntivo [^)]*\)/i,'').replace(/\s*\(fuori preconsuntivo\)/i,'')).slice(0,80); }
 function _rifattEtichetta(R){
   if(!R) return {txt:'da definire', col:'#ef4444'};
+  if(R.derivato){ const e=_rifattEtichetta({...R, derivato:false}); return {txt:e.txt+(R.modo==='tutto'&&!R.def?' (nessuna indicazione negli accordi)':' (dagli accordi)'), col:e.col}; }
   if(R.modo==='tutto') return {txt:'tutto alla compagnia', col:'#10b981'};
   if(R.modo==='niente') return {txt:'niente (a carico nostro)', col:'#94a3b8'};
   if(R.sel && Object.keys(R.sel).length) return {txt:'in parte (voce per voce)', col:'#f59e0b'};
@@ -11069,12 +11085,13 @@ function _rifattCategoria(riga){
 function _rifattVoci(x){
   const out=[];
   Object.entries(_RIF_TEC).forEach(([cat,[n,t]])=>{ const N=+x[n]||0; if(N>0) out.push({cat, key:x.id+'|'+cat, testo:_prest(N, cat==='m'?'m':cat==='e'?'e':cat==='fo'?'fo':cat==='sa'?'sa':'f')+(+x[t]>0?' × €'+(+x[t]).toLocaleString('it-IT'):''), imp:N*(+x[t]||0), data:x.data}); });
-  (x.note||'').split('|').map(l=>l.trim()).filter(l=>/^Fattura\s+n/i.test(l)).forEach(l=>{ const p=_parsaNota(l); const imp=+(p.serv||p.costo)||0; if(!imp) return;
+  // le fatture dei fornitori (note "Fattura n.…") NON sono voci da rifatturare: sono costi AMAT (decisione di Aldo, 16/12)
+  if(false) (x.note||'').split('|').map(l=>l.trim()).filter(l=>/^Fattura\s+n/i.test(l)).forEach(l=>{ const p=_parsaNota(l); const imp=+(p.serv||p.costo)||0; if(!imp) return;
     out.push({cat:_rifattCategoria(l), key:x.id+'|n|'+_rifattChiaveNota(l), testo:(p.forn&&p.forn!=='—'?p.forn+' ':'')+(/^PREV/i.test(p.numFatt||'')?'(previsione) ':'n.'+p.numFatt+' ')+'· '+_estraiServizio({descrizione:l, nota_originale:l}), imp, data:x.data}); });
   return out;
 }
 function _rifattConti(giorni){
-  const s=giorni[0]; const R=_rifattDi(s); const si=[], no=[];
+  const s=giorni[0]; const R=_rifattEff(s); const si=[], no=[];
   giorni.forEach(x=>_rifattVoci(x).forEach(v=>{ const p=_rifattPaga(R, v.cat, v.key); (p===false?no:si).push(v); }));
   return {R, si, no, totSi:si.reduce((a,v)=>a+v.imp,0), totNo:no.reduce((a,v)=>a+v.imp,0)};
 }
@@ -11083,23 +11100,28 @@ function _rifattDaAccordi(t){
   const a=_normTxt(t||''); if(!a) return null;
   if(/TUTTO A CARICO (DELLA )?COMPAGNIA|TUTTI I COSTI A CARICO (DELLA )?COMPAGNIA|INTERAMENTE A CARICO (DELLA )?COMPAGNIA/.test(a)) return {modo:'tutto', voci:{}};
   if(/NESSUN COSTO|NULLA DA RIFATTURARE|NON SI RIFATTURA|TUTTO A CARICO (DI )?AMAT|TUTTO A CARICO (DEL )?TEATRO/.test(a)) return {modo:'niente', voci:{}};
-  const parole={m:/MACCHINIST/, e:/ELETTRICIST/, fo:/FONIC|AUDIO/, sa:/SART/, f:/FACCHIN/, srv:/SERVICE|NOLEGG/};
+  const parole={m:/MACCHINIST|AIUT/, e:/ELETTRICIST|AIUT/, fo:/FONIC|AUDIO/, sa:/SART/, f:/FACCHIN/, srv:/SERVICE|NOLEGG/};
   const voci={}; let trovato=false;
-  String(t).split(/[.;\n]|,(?=[^,]*a carico)| e (?=\S+ a carico)/i).map(_normTxt).forEach(fr=>{ if(!/A CARICO|CARICO DELLA|RIFATTUR/.test(fr)) return; const comp=/COMPAGNIA|RIFATTUR/.test(fr) && !/AMAT|TEATRO|NOSTR/.test(fr);
-    Object.entries(parole).forEach(([k,re])=>{ if(re.test(fr) || (/TECNICI/.test(fr) && /^(m|e|fo|sa)$/.test(k))){ voci[k]=comp; trovato=true; } }); });
+  // in ogni frase, tutto quello che sta prima di "a carico <chi>" è pagato da <chi>
+  // (es. "3 facchini, 1 elettricista, 1 macchinista a carico AMAT" → tutte e tre le voci ad AMAT)
+  const segna=(testo, comp)=>Object.entries(parole).forEach(([k,re])=>{ if(re.test(testo) || (/TECNIC|PERSONALE/.test(testo) && /^(m|e|fo|sa)$/.test(k))){ voci[k]=comp; trovato=true; } });
+  String(t).split(/\.(?!\d)|[;\n]/).map(_normTxt).forEach(fr=>{
+    const re=/(.*?)\bA CARICO\s+(?:DELLA |DEL |DELL |DI |DEGLI |DEI )?(\w+)/g; let m, fatto=false;
+    while((m=re.exec(fr))){ fatto=true; segna(m[1], /COMPAGNIA|PRODUZIONE|OSPIT/.test(m[2])); }
+    if(!fatto && /RIFATTUR/.test(fr)) segna(fr, !/NON SI RIFATTUR|NON RIFATTUR/.test(fr)); });
   return trovato ? {modo:'parte', voci} : null;
 }
 let _rfId=null, _rfVoci=[], _rfSel={};
 function apriChiPaga(id){
   const s0=data.find(x=>String(x.id)===String(id)); if(!s0) return; const m=_principaleDi(s0)||s0; _rfId=m.id;
   const giorni=[m, ..._gruppoDi(m).filter(x=>x!==m && (x.premontaggio||x.replicaOf||x.residenza))].sort((a,b)=>a.data.localeCompare(b.data));
-  const R=_rifattDi(m); _rfVoci=[]; giorni.forEach(x=>_rifattVoci(x).forEach(v=>{ v.giorno=x; _rfVoci.push(v); }));
-  _rfSel={}; _rfVoci.forEach(v=>{ const p=_rifattPaga(R, v.cat, v.key); _rfSel[v.key]=p===null?false:p; });
+  const R=_rifattDi(m), Rp=R||_rifattEff(m); _rfVoci=[]; giorni.forEach(x=>_rifattVoci(x).forEach(v=>{ v.giorno=x; _rfVoci.push(v); }));
+  _rfSel={}; _rfVoci.forEach(v=>{ const p=_rifattPaga(Rp, v.cat, v.key); _rfSel[v.key]=p===null?false:p; });
   document.getElementById('rf-titolo').textContent=m.spett+' · '+m.citta+' · '+_prodFmtD(m.data)+(giorni.length>1?' · '+giorni.length+' giornate':'');
   document.getElementById('rf-accordi').textContent=[...new Set(giorni.map(x=>x.accordi).filter(Boolean))].map(a=>'📋 '+a).join('  ');
   const sug=_rifattDaAccordi(giorni.map(x=>x.accordi).filter(Boolean).join('. ')); const boxS=document.getElementById('rf-sugg');
   if(sug && !R){ boxS.innerHTML=`💡 Dagli accordi: <b>${_rifattEtichetta(sug).txt}</b> <button class="iBtn" style="font-size:10px;padding:1px 8px;" onclick='_rfUsa(${JSON.stringify(sug)})'>usa</button>`; boxS.style.display='block'; } else boxS.style.display='none';
-  document.getElementById('rf-stato').innerHTML=R?'':'<span style="color:#ef4444;">⚠️ Non ancora deciso: scegli e salva.</span>';
+  document.getElementById('rf-stato').innerHTML=R?'':'<span style="color:#f59e0b;">Proposta automatica: '+_rifattEtichetta(Rp).txt+' — controlla e salva per confermarla.</span>';
   _rfRender(); document.getElementById('rf-ov').classList.add('open');
 }
 function _rfUsa(sug){ _rfVoci.forEach(v=>{ _rfSel[v.key]=_rifattPaga(sug, v.cat)!==false; }); _rfRender(); }
@@ -11141,7 +11163,7 @@ function salvaChiPaga(){
 }
 function _rifattChip(s){
   if(IS_COLLAB && !_rifattDi(s)) return '';
-  const R=_rifattDi(s); const e=_rifattEtichetta(R);
+  const R=_rifattEff(s); const e=_rifattEtichetta(R);
   return `<span class="tag" style="cursor:${IS_COLLAB?'default':'pointer'};color:${e.col};border-color:${e.col}66;background:${e.col}14;" ${IS_COLLAB?'':`onclick="event.stopPropagation();apriChiPaga(${s.id})"`} title="Chi paga: cosa si rifattura alla compagnia">💶 ${e.txt}</span>`;
 }
 // blocco per il report all'amministrazione
