@@ -1,4 +1,4 @@
-const CACHE='teatro-v204';
+const CACHE='teatro-v205';
 const ASSETS=['./sw.js','./manifest.json'];
 
 self.addEventListener('install', e=>{
