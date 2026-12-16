@@ -246,7 +246,7 @@ input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;w
 <!-- HEADER -->
 <div class="hdr">
   <div class="hdr-l">
-    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v208</span></h1>
+    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v209</span></h1>
   </div>
   <div class="hdr-r">
     <button class="hbtn purple" onclick="openCalModal()">📅 Cal</button>
@@ -3713,11 +3713,7 @@ function _buildCard(s, grp, solo){
       ${isFat?`<span class="tag fat">✓ fatturato</span>`:hasTot?`<span class="tag s">€ fatturabile</span>`:''}
     </div>
     ${hp?`<div class="spprest">
-      ${s.nm?`<span>🔧 ${_prest(s.nm,'m')} × ${s.tm}€</span>`:''}
-      ${s.ne?`<span>⚡ ${_prest(s.ne,'e')} × ${s.te}€</span>`:''}
-      ${s.nf?`<span>📦 ${_prest(s.nf,'f')} × ${s.tf}€</span>`:''}
-      ${s.nfo?`<span>🎤 ${_prest(s.nfo,'fo')} × ${s.tfo}€</span>`:''}
-      ${s.nsa?`<span>🪡 ${_prest(s.nsa,'sa')} × ${s.tsa}€</span>`:''}
+      ${[['nm','tm','sm','m','🔧'],['ne','te','se','e','⚡'],['nf','tf','sf','f','📦'],['nfo','tfo','sfo','fo','🎤'],['nsa','tsa','ssa','sa','🪡']].filter(([n])=>+s[n]).map(([n,t,sb,k,ic])=>{ const tv=_tarVista(s[n],s[t],s[sb]); return `<span${tv.anom?' style="color:#ef4444;font-weight:700;" title="Il subtotale salvato non è prestazioni × tariffa: apri Modifica e correggi"':''}>${ic} ${_prest(s[n],k)} × ${tv.anom?tv.txt:s[t]+'€'}</span>`; }).join('')}
       ${(s.collab&&s.collab.length)?s.collab.map(col=>`<span>👤 ${col.nome} €${col.tariffa}</span>`).join(''):''}
     </div>`:''}
     <div class="spact">
@@ -3997,9 +3993,11 @@ function _riassuntoPrestHtml(giorni){
   const sig=x=>[['nm','M'],['ne','E'],['nfo','Fo'],['nsa','Sa'],['nf','F']].filter(([k])=>+x[k]>0).map(([k,l])=>`<b>${+x[k]}</b>${l}`).join(' · ');
   const righe=giorni.filter(x=>sig(x)).map(x=>`<div style="display:flex;justify-content:space-between;gap:8px;"><span style="color:var(--text3);">${x.residenza?'🏠':x.premontaggio?'🔧':x.replicaOf?'🔁':'🎭'} ${fmt(x.data)}</span><span>${sig(x)}</span></div>`).join('');
   const R=_rifattEff(giorni[0]); const e=_rifattEtichetta(R);
+  const anom=giorni.filter(x=>[['nm','tm','sm'],['ne','te','se'],['nf','tf','sf'],['nfo','tfo','sfo'],['nsa','tsa','ssa']].some(([n,t,sb])=>_tarVista(x[n],x[t],x[sb]).anom));
+  const avviso=anom.length?`<div style="color:#ef4444;font-weight:700;margin-bottom:2px;">⚠️ costi da controllare: ${anom.map(x=>fmt(x.data)).join(', ')}</div>`:'';
   return `<div${click} style="margin:4px 0 8px auto;max-width:280px;font-size:10px;line-height:1.5;padding:5px 9px;background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.25);border-radius:6px;${IS_COLLAB?'':'cursor:pointer;'}">
     ${IS_COLLAB&&!R?'':`<div style="font-size:9px;font-weight:700;color:${e.col};margin-bottom:2px;">💶 ${e.txt}</div>`}
-    <div style="color:var(--green);font-weight:700;margin-bottom:2px;">${tot.split(' · ').map(x=>x.replace(/</g,'&lt;')).join('<br>')}</div>${righe}
+    ${avviso}<div style="color:var(--green);font-weight:700;margin-bottom:2px;">${tot.split(' · ').map(x=>x.replace(/</g,'&lt;')).join('<br>')}</div>${righe}
     <div style="font-size:8px;color:var(--text3);letter-spacing:.05em;">M macchinista · E elettricista · Fo fonico · Sa sarta · F facchinaggio</div></div>`;
 }
 function _riepilogoGiornateHtml(s, giorni){
@@ -4149,7 +4147,7 @@ function _rigaFirmaV1(r){
 }
 // ── Protezione cancellazioni: il foglio tiene ogni spettacolo che non arriva nell'invio,
 // tranne quelli eliminati di proposito qui (deletedIds) con il codice di cancellazione ──
-const APP_VER = +('GammaFucker v208'.match(/\d+/)[0]);
+const APP_VER = +('GammaFucker v209'.match(/\d+/)[0]);
 function _syncExtra(){ let el=[]; try{ el=JSON.parse(ld('deletedIds','[]'))||[]; }catch(e){} return { ver:APP_VER, elimina:el, codice:ld('codiceElimina',''), collab:IS_COLLAB?1:0 }; }
 function _chiediCodiceElimina(){
   const c=ld('codiceElimina',''); if(c) return c;
@@ -7663,7 +7661,7 @@ function generaReportPDF(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v208</span>
+    <span>Report generato da GammaFucker v209</span>
   </div>
   </body></html>`;
 
@@ -7769,7 +7767,7 @@ function generaReportCitta(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v208</span>
+    <span>Report generato da GammaFucker v209</span>
   </div>
   </body></html>`;
 
@@ -7782,9 +7780,14 @@ function generaReportCitta(){
 // Si ragiona a PRESTAZIONI (montaggio, smontaggio, carico/scarico), non a persone: "1 macchinista" nel modulo
 // vuol dire 1 prestazione da macchinista. Tutti i testi usano questa dicitura.
 function _prest(n, tipo){ n=+n||0; const nomi={m:'da macchinista', e:'da elettricista', fo:'da fonico', sa:'da sarta', f:'di facchinaggio'}; return n+' prestazion'+(n===1?'e ':'i ')+(nomi[tipo]||tipo); }
+// Tariffa "vista": quella che risulta dal subtotale salvato. Se il subtotale non è prestazioni × tariffa
+// (es. fonico 1 × 170 ma subtotale 0) si mostra il valore vero con ⚠, così l'anomalia salta all'occhio.
+function _tarVista(n, t, sub){ n=+n||0; t=+t||0; const sb=(sub===undefined||sub===null||sub==='')?n*t:(+sub||0);
+  if(n>0 && Math.abs(sb-n*t)>0.009){ const eff=Math.round(sb/n*100)/100; return {txt:'€'+eff.toLocaleString('it-IT')+' ⚠️ (tariffa €'+t.toLocaleString('it-IT')+', subtotale €'+sb.toLocaleString('it-IT')+')', anom:true, eff}; }
+  return {txt:'€'+t.toLocaleString('it-IT'), anom:false, eff:t}; }
 function _fatturazioneTesto(s){
-  const v=[]; const r=(n,t,tipo)=>{ if(+n>0) v.push(_prest(n,tipo)+(+t>0?' × €'+(+t).toLocaleString('it-IT'):'')); };
-  r(s.nm,s.tm,'m'); r(s.ne,s.te,'e'); r(s.nfo,s.tfo,'fo'); r(s.nsa,s.tsa,'sa'); r(s.nf,s.tf,'f');
+  const v=[]; const r=(n,t,tipo,sub)=>{ if(+n>0){ const tv=_tarVista(n,t,sub); v.push(_prest(n,tipo)+(+t>0||tv.anom?' × '+tv.txt:'')); } };
+  r(s.nm,s.tm,'m',s.sm); r(s.ne,s.te,'e',s.se); r(s.nfo,s.tfo,'fo',s.sfo); r(s.nsa,s.tsa,'sa',s.ssa); r(s.nf,s.tf,'f',s.sf);
   // i collaboratori a chiamata (Chiara, Allegra, Giovanni…) sono un costo interno: NON si rifatturano alle compagnie,
   // quindi non compaiono qui; restano nel report mensile collaboratori
   return v.join(' · ');
@@ -7877,7 +7880,7 @@ function _reportSpettacoli(lista, descrizione, opts){
     <div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati · ${fmt(totFat)}</div></div>
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v208</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v209</span></div>
   </body></html>`;
   if(opts.ritorna) return html;
   const w=window.open('','_blank','width=900,height=720'); w.document.write(html); w.document.close();
@@ -7950,7 +7953,7 @@ function generaReportStagione(){
     ${IS_COLLAB?'':`<div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati</div></div>`}
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v208</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v209</span></div>
   </body></html>`;
 
   const w = window.open('','_blank','width=860,height=700');
