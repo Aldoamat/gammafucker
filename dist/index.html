@@ -246,7 +246,7 @@ input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;w
 <!-- HEADER -->
 <div class="hdr">
   <div class="hdr-l">
-    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v206</span></h1>
+    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v207</span></h1>
   </div>
   <div class="hdr-r">
     <button class="hbtn purple" onclick="openCalModal()">📅 Cal</button>
@@ -3416,7 +3416,7 @@ function salva(){
   const noteAccordi = document.getElementById('f-accordi').value.trim();
   // Fatture: preservate dall'originale se siamo in modalità modifica
   const noteFatt = editingId ? (() => {
-    const s = data.find(x=>x.id===editingId);
+    const s = data.find(x=>String(x.id)===String(editingId));
     if(!s||!s.note) return '';
     return s.note.split('|').map(l=>l.trim()).filter(l=>l.toLowerCase().includes('fattura')).join(' | ');
   })() : '';
@@ -3430,7 +3430,7 @@ function salva(){
 
   const collabPresenze = leggiCollabPresenze();
   if(editingId){
-    const idx=data.findIndex(s=>s.id===editingId);
+    const idx=data.findIndex(s=>String(s.id)===String(editingId));
     if(idx>-1){const prev=data[idx];data[idx]={...prev,data:dt,citta:ci,teatro:teatroVal,spett:sp,manif:ma,nm,tm,sm,ne,te:te2,se,nf,tf,sf,nfo,tfo,sfo,nsa,tsa,ssa,totale,note,accordi:noteAccordi,collab:collabPresenze,ts:new Date().toISOString()};}
     editingId=null;
   } else {
@@ -4144,7 +4144,7 @@ function _rigaFirma(r){
 }
 // ── Protezione cancellazioni: il foglio tiene ogni spettacolo che non arriva nell'invio,
 // tranne quelli eliminati di proposito qui (deletedIds) con il codice di cancellazione ──
-const APP_VER = +('GammaFucker v206'.match(/\d+/)[0]);
+const APP_VER = +('GammaFucker v207'.match(/\d+/)[0]);
 function _syncExtra(){ let el=[]; try{ el=JSON.parse(ld('deletedIds','[]'))||[]; }catch(e){} return { ver:APP_VER, elimina:el, codice:ld('codiceElimina',''), collab:IS_COLLAB?1:0 }; }
 function _chiediCodiceElimina(){
   const c=ld('codiceElimina',''); if(c) return c;
@@ -4152,7 +4152,15 @@ function _chiediCodiceElimina(){
   if(!x||!x.trim()) return null; sv('codiceElimina', x.trim()); return x.trim();
 }
 function _esitoElimina(j){ if(j&&j.negate>0){ sv('codiceElimina',''); toast('⛔ Codice di cancellazione errato: '+j.negate+' spettacoli NON eliminati dal foglio. Riprova a eliminarli con il codice giusto.', true); } }
+// righe con lo stesso ID (doppioni nati da vecchi abbinamenti): ne resta una, la più recente
+function _dedupId(){
+  const per=new Map(); let n=0;
+  data.forEach(x=>{ const k=String(x.id); const p=per.get(k); if(!p){ per.set(k,x); return; } n++; if(String(x.ts||'')>String(p.ts||'')) per.set(k,x); });
+  if(n){ const tenuti=new Set(per.values()); data=data.filter(x=>tenuti.has(x)); sv('spettacoli', data); try{ _logModifica('modifica','Tolti '+n+' doppioni con lo stesso ID'); }catch(e){} }
+  return n;
+}
 function _riparaSubtotali(){
+  const nDoppi=_dedupId();
   let n=0; const coppie=[['nm','tm','sm'],['ne','te','se'],['nf','tf','sf'],['nfo','tfo','sfo'],['nsa','tsa','ssa']];
   data.forEach(s=>{ if(s.fatturato) return; let cambiato=false;
     coppie.forEach(([a,b,c])=>{ if(+s[a]>0 && +s[b]>0 && !(+s[c]>0)){ s[c]=+s[a]*+s[b]; cambiato=true; } });
@@ -4161,7 +4169,7 @@ function _riparaSubtotali(){
     if(somma>0 && Math.abs(somma-(+s.totale||0))>0.009) cambiato=true;
     if(cambiato){ s.totale=somma; s.ts=new Date().toISOString(); n++; } });
   if(n){ sv('spettacoli', data); try{ _logModifica('modifica','Totali ricalcolati su '+n+' giornate (prestazioni con tariffa ma subtotale a zero)'); }catch(e){} }
-  return n;
+  return n+nDoppi;
 }
 function _syncBaseLeggi(){ try{ return JSON.parse(ld('syncBase','{}'))||{}; }catch(e){ return {}; } }
 function _syncBaseDa(righe){ const b={}; righe.forEach(r=>{ b[String(r.id)]=_rigaFirma(r); }); sv('syncBase', JSON.stringify(b)); }
@@ -4189,8 +4197,12 @@ async function fetchAndMerge(url){
     // usa il locale se ha note più aggiornate (note locale sovrascrive remoto)
     const base = _syncBaseLeggi(); const haBase = Object.keys(base).length>0;
     const perId=new Map(), perChiave=new Map(); data.forEach(l=>{ perId.set(String(l.id), l); const k=l.data+'|'+l.citta+'|'+l.spett; if(!perChiave.has(k)) perChiave.set(k, l); });
+    // una riga locale si abbina a UNA sola riga del foglio: prima per ID; per data|città|titolo solo se quella
+    // riga locale non è già stata presa da un'altra riga del foglio (altrimenti nascevano doppioni con lo stesso ID)
+    const presi=new Set(); remoteFiltered.forEach(r=>{ if(perId.has(String(r.id))) presi.add(String(r.id)); });
     const merged = remoteFiltered.map(r=>{
-      const loc = perId.get(String(r.id)) || perChiave.get(r.data+'|'+r.citta+'|'+r.spett);
+      let loc = perId.get(String(r.id));
+      if(!loc){ const c=perChiave.get(r.data+'|'+r.citta+'|'+r.spett); if(c && !presi.has(String(c.id))){ loc=c; presi.add(String(c.id)); } }
       if(!loc) return r;
       // riga non toccata qui dall'ultima sincronizzazione → vince il foglio (aggiornamenti fatti da altri dispositivi)
       if(base[String(loc.id)] && base[String(loc.id)]===_rigaFirma(loc)) return {...loc, ...r};
@@ -7646,7 +7658,7 @@ function generaReportPDF(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v206</span>
+    <span>Report generato da GammaFucker v207</span>
   </div>
   </body></html>`;
 
@@ -7752,7 +7764,7 @@ function generaReportCitta(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v206</span>
+    <span>Report generato da GammaFucker v207</span>
   </div>
   </body></html>`;
 
@@ -7860,7 +7872,7 @@ function _reportSpettacoli(lista, descrizione, opts){
     <div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati · ${fmt(totFat)}</div></div>
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v206</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v207</span></div>
   </body></html>`;
   if(opts.ritorna) return html;
   const w=window.open('','_blank','width=900,height=720'); w.document.write(html); w.document.close();
@@ -7933,7 +7945,7 @@ function generaReportStagione(){
     ${IS_COLLAB?'':`<div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati</div></div>`}
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v206</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v207</span></div>
   </body></html>`;
 
   const w = window.open('','_blank','width=860,height=700');
