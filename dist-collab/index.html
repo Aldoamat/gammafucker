@@ -246,7 +246,7 @@ input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;w
 <!-- HEADER -->
 <div class="hdr">
   <div class="hdr-l">
-    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v205</span></h1>
+    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v206</span></h1>
   </div>
   <div class="hdr-r">
     <button class="hbtn purple" onclick="openCalModal()">📅 Cal</button>
@@ -4144,7 +4144,7 @@ function _rigaFirma(r){
 }
 // ── Protezione cancellazioni: il foglio tiene ogni spettacolo che non arriva nell'invio,
 // tranne quelli eliminati di proposito qui (deletedIds) con il codice di cancellazione ──
-const APP_VER = +('GammaFucker v205'.match(/\d+/)[0]);
+const APP_VER = +('GammaFucker v206'.match(/\d+/)[0]);
 function _syncExtra(){ let el=[]; try{ el=JSON.parse(ld('deletedIds','[]'))||[]; }catch(e){} return { ver:APP_VER, elimina:el, codice:ld('codiceElimina',''), collab:IS_COLLAB?1:0 }; }
 function _chiediCodiceElimina(){
   const c=ld('codiceElimina',''); if(c) return c;
@@ -4156,7 +4156,10 @@ function _riparaSubtotali(){
   let n=0; const coppie=[['nm','tm','sm'],['ne','te','se'],['nf','tf','sf'],['nfo','tfo','sfo'],['nsa','tsa','ssa']];
   data.forEach(s=>{ if(s.fatturato) return; let cambiato=false;
     coppie.forEach(([a,b,c])=>{ if(+s[a]>0 && +s[b]>0 && !(+s[c]>0)){ s[c]=+s[a]*+s[b]; cambiato=true; } });
-    if(cambiato){ s.totale=(+s.sm||0)+(+s.se||0)+(+s.sf||0)+(+s.sfo||0)+(+s.ssa||0); s.ts=new Date().toISOString(); n++; } });
+    // anche il totale rimasto vecchio rispetto ai subtotali (es. subtotale fonico corretto ma totale no)
+    const somma=(+s.sm||0)+(+s.se||0)+(+s.sf||0)+(+s.sfo||0)+(+s.ssa||0);
+    if(somma>0 && Math.abs(somma-(+s.totale||0))>0.009) cambiato=true;
+    if(cambiato){ s.totale=somma; s.ts=new Date().toISOString(); n++; } });
   if(n){ sv('spettacoli', data); try{ _logModifica('modifica','Totali ricalcolati su '+n+' giornate (prestazioni con tariffa ma subtotale a zero)'); }catch(e){} }
   return n;
 }
@@ -7643,7 +7646,7 @@ function generaReportPDF(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v205</span>
+    <span>Report generato da GammaFucker v206</span>
   </div>
   </body></html>`;
 
@@ -7749,7 +7752,7 @@ function generaReportCitta(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v205</span>
+    <span>Report generato da GammaFucker v206</span>
   </div>
   </body></html>`;
 
@@ -7857,7 +7860,7 @@ function _reportSpettacoli(lista, descrizione, opts){
     <div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati · ${fmt(totFat)}</div></div>
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v205</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v206</span></div>
   </body></html>`;
   if(opts.ritorna) return html;
   const w=window.open('','_blank','width=900,height=720'); w.document.write(html); w.document.close();
@@ -7930,7 +7933,7 @@ function generaReportStagione(){
     ${IS_COLLAB?'':`<div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati</div></div>`}
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v205</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v206</span></div>
   </body></html>`;
 
   const w = window.open('','_blank','width=860,height=700');
