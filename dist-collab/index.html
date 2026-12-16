@@ -246,7 +246,7 @@ input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;w
 <!-- HEADER -->
 <div class="hdr">
   <div class="hdr-l">
-    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v207</span></h1>
+    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v208</span></h1>
   </div>
   <div class="hdr-r">
     <button class="hbtn purple" onclick="openCalModal()">📅 Cal</button>
@@ -4137,14 +4137,19 @@ function parseSheetRows(rows){
 // uguale a quella firma (= su questo dispositivo non è stata toccata) vince il foglio, così un dispositivo rimasto
 // indietro non sovrascrive più al prossimo invio le modifiche fatte altrove (es. la nota di una fattura). Se la riga
 // locale è cambiata vince il locale, come prima. Senza firma (prima volta) resta il vecchio "locale vince".
-function _rigaFirma(r){
+// Firma v2: include anche subtotali e totale. Con la v1 una modifica al solo subtotale (es. fonico 0 → 170, o il
+// ricalcolo automatico) lasciava la firma uguale → la riga sembrava "non toccata" → vinceva il foglio e tornava a 0.
+function _rigaFirma(r){ const n=v=>+v||0; return _rigaFirmaV1(r)+'.'+[n(r.sm),n(r.se),n(r.sf),n(r.sfo),n(r.ssa),n(r.totale)].join('/'); }
+// la base salvata con la firma vecchia si confronta con la firma vecchia (una volta sola, poi la base è v2)
+function _firmaPer(base){ return base && base.__v===2 ? _rigaFirma : _rigaFirmaV1; }
+function _rigaFirmaV1(r){
   const n=v=>+v||0, t=v=>String(v==null?'':v).trim(), j=v=>{ try{ return JSON.stringify(v==null?'':v); }catch(e){ return ''; } };
   const k=[t(r.data),t(r.citta),t(r.teatro),t(r.spett),t(r.manif),n(r.nm),n(r.tm),n(r.ne),n(r.te),n(r.nf),n(r.tf),n(r.nfo),n(r.tfo),n(r.nsa),n(r.tsa),t(r.note),r.fatturato?1:0,r.premontaggio?1:0,r.residenza?1:0,t(r.replicaOf),j(r.collab&&r.collab.length?r.collab:''),j(r.mails&&r.mails.length?r.mails:''),j(r.contatti&&r.contatti.length?r.contatti:''),t(r.accordi),j(r.prod||''),j(r.rifatt&&r.rifatt.modo?{m:r.rifatt.modo,v:r.rifatt.voci}:'')].join('\u0001');
   let h=5381; for(let i=0;i<k.length;i++) h=((h<<5)+h+k.charCodeAt(i))|0; return (h>>>0).toString(36)+k.length.toString(36);
 }
 // ── Protezione cancellazioni: il foglio tiene ogni spettacolo che non arriva nell'invio,
 // tranne quelli eliminati di proposito qui (deletedIds) con il codice di cancellazione ──
-const APP_VER = +('GammaFucker v207'.match(/\d+/)[0]);
+const APP_VER = +('GammaFucker v208'.match(/\d+/)[0]);
 function _syncExtra(){ let el=[]; try{ el=JSON.parse(ld('deletedIds','[]'))||[]; }catch(e){} return { ver:APP_VER, elimina:el, codice:ld('codiceElimina',''), collab:IS_COLLAB?1:0 }; }
 function _chiediCodiceElimina(){
   const c=ld('codiceElimina',''); if(c) return c;
@@ -4172,7 +4177,7 @@ function _riparaSubtotali(){
   return n+nDoppi;
 }
 function _syncBaseLeggi(){ try{ return JSON.parse(ld('syncBase','{}'))||{}; }catch(e){ return {}; } }
-function _syncBaseDa(righe){ const b={}; righe.forEach(r=>{ b[String(r.id)]=_rigaFirma(r); }); sv('syncBase', JSON.stringify(b)); }
+function _syncBaseDa(righe){ const b={__v:2}; righe.forEach(r=>{ b[String(r.id)]=_rigaFirma(r); }); sv('syncBase', JSON.stringify(b)); }
 
 // ── Scarica i dati remoti e fa merge con quelli locali (senza toccare l'UI) ──
 async function fetchAndMerge(url){
@@ -4195,7 +4200,7 @@ async function fetchAndMerge(url){
     const remoteFiltered = remote.filter(r=>!deletedIds.has(String(r.id)));
     // MERGE: per ogni record remoto, se esiste uno locale con stesso ID/data+citta+spett
     // usa il locale se ha note più aggiornate (note locale sovrascrive remoto)
-    const base = _syncBaseLeggi(); const haBase = Object.keys(base).length>0;
+    const base = _syncBaseLeggi(); const haBase = Object.keys(base).length>1; const _F=_firmaPer(base);
     const perId=new Map(), perChiave=new Map(); data.forEach(l=>{ perId.set(String(l.id), l); const k=l.data+'|'+l.citta+'|'+l.spett; if(!perChiave.has(k)) perChiave.set(k, l); });
     // una riga locale si abbina a UNA sola riga del foglio: prima per ID; per data|città|titolo solo se quella
     // riga locale non è già stata presa da un'altra riga del foglio (altrimenti nascevano doppioni con lo stesso ID)
@@ -4205,7 +4210,7 @@ async function fetchAndMerge(url){
       if(!loc){ const c=perChiave.get(r.data+'|'+r.citta+'|'+r.spett); if(c && !presi.has(String(c.id))){ loc=c; presi.add(String(c.id)); } }
       if(!loc) return r;
       // riga non toccata qui dall'ultima sincronizzazione → vince il foglio (aggiornamenti fatti da altri dispositivi)
-      if(base[String(loc.id)] && base[String(loc.id)]===_rigaFirma(loc)) return {...loc, ...r};
+      if(base[String(loc.id)] && base[String(loc.id)]===_F(loc)) return {...loc, ...r};
       // Locale modificato: vince il locale
       return {
         ...r,       // base dal remoto (campi extra da Sheets)
@@ -4220,12 +4225,12 @@ async function fetchAndMerge(url){
       if(deletedIds.has(String(r.id))) return false; // skip locally deleted
       if(remoteKeys.has(r.id+'')) return false;
       // era già sul foglio e qui non è stata toccata: se ora manca, l'ha eliminata un altro dispositivo
-      if(haBase && base[String(r.id)] && base[String(r.id)]===_rigaFirma(r)) return false;
+      if(haBase && base[String(r.id)] && base[String(r.id)]===_F(r)) return false;
       return !remChiavi.has(r.data+'|'+r.citta+'|'+r.spett);
     });
     merged.push(...onlyLocal);
     // nuova base: la versione del foglio appena vista (le righe modificate qui restano diverse → continuano a vincere)
-    { const b={}; remoteFiltered.forEach(r=>{ b[String(r.id)]=_rigaFirma(r); }); sv('syncBase', JSON.stringify(b)); }
+    { const b={__v:2}; remoteFiltered.forEach(r=>{ b[String(r.id)]=_rigaFirma(r); }); sv('syncBase', JSON.stringify(b)); }
     merged.sort((a,b)=>a.data.localeCompare(b.data));
     return { merged, remoteCount: remote.length, json };
   }catch(e){ return null; }
@@ -4307,7 +4312,7 @@ async function _pushSheetsUno(silent=false){
     // base di sincronizzazione = ESATTAMENTE ciò che parte adesso. Prima era presa da `data` a invio finito:
     // una spunta fatta mentre l'invio era in viaggio (es. Chiara l'11) finiva nella base senza essere stata inviata,
     // e al giro dopo sembrava "non toccata" → vinceva il foglio e la spunta spariva.
-    const _firmeInviate={}; data.forEach(r=>{ _firmeInviate[String(r.id)]=_rigaFirma(r); });
+    const _firmeInviate={__v:2}; data.forEach(r=>{ _firmeInviate[String(r.id)]=_rigaFirma(r); });
     const body=JSON.stringify({action:'sync',..._syncExtra(),data:buildPayload(),autore,timestamp:Date.now()});
     let sent=false;
 
@@ -7658,7 +7663,7 @@ function generaReportPDF(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v207</span>
+    <span>Report generato da GammaFucker v208</span>
   </div>
   </body></html>`;
 
@@ -7764,7 +7769,7 @@ function generaReportCitta(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v207</span>
+    <span>Report generato da GammaFucker v208</span>
   </div>
   </body></html>`;
 
@@ -7872,7 +7877,7 @@ function _reportSpettacoli(lista, descrizione, opts){
     <div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati · ${fmt(totFat)}</div></div>
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v207</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v208</span></div>
   </body></html>`;
   if(opts.ritorna) return html;
   const w=window.open('','_blank','width=900,height=720'); w.document.write(html); w.document.close();
@@ -7945,7 +7950,7 @@ function generaReportStagione(){
     ${IS_COLLAB?'':`<div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati</div></div>`}
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v207</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v208</span></div>
   </body></html>`;
 
   const w = window.open('','_blank','width=860,height=700');
