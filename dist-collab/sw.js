@@ -1,4 +1,4 @@
-const CACHE='collab-v210';
+const CACHE='collab-v211';
 const ASSETS=['./sw.js','./manifest.json'];
 
 self.addEventListener('install', e=>{

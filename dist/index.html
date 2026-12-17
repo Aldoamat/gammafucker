@@ -246,7 +246,7 @@ input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;w
 <!-- HEADER -->
 <div class="hdr">
   <div class="hdr-l">
-    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v210</span></h1>
+    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v211</span></h1>
   </div>
   <div class="hdr-r">
     <button class="hbtn purple" onclick="openCalModal()">📅 Cal</button>
@@ -4150,7 +4150,7 @@ function _rigaFirmaV1(r){
 }
 // ── Protezione cancellazioni: il foglio tiene ogni spettacolo che non arriva nell'invio,
 // tranne quelli eliminati di proposito qui (deletedIds) con il codice di cancellazione ──
-const APP_VER = +('GammaFucker v210'.match(/\d+/)[0]);
+const APP_VER = +('GammaFucker v211'.match(/\d+/)[0]);
 function _syncExtra(){ let el=[]; try{ el=JSON.parse(ld('deletedIds','[]'))||[]; }catch(e){} return { ver:APP_VER, elimina:el, codice:ld('codiceElimina',''), collab:IS_COLLAB?1:0 }; }
 function _chiediCodiceElimina(){
   const c=ld('codiceElimina',''); if(c) return c;
@@ -7666,7 +7666,7 @@ function generaReportPDF(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v210</span>
+    <span>Report generato da GammaFucker v211</span>
   </div>
   </body></html>`;
 
@@ -7772,7 +7772,7 @@ function generaReportCitta(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v210</span>
+    <span>Report generato da GammaFucker v211</span>
   </div>
   </body></html>`;
 
@@ -7885,7 +7885,7 @@ function _reportSpettacoli(lista, descrizione, opts){
     <div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati · ${fmt(totFat)}</div></div>
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v210</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v211</span></div>
   </body></html>`;
   if(opts.ritorna) return html;
   const w=window.open('','_blank','width=900,height=720'); w.document.write(html); w.document.close();
@@ -7958,7 +7958,7 @@ function generaReportStagione(){
     ${IS_COLLAB?'':`<div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati</div></div>`}
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v210</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v211</span></div>
   </body></html>`;
 
   const w = window.open('','_blank','width=860,height=700');
@@ -11103,6 +11103,8 @@ function _rifattEtichetta(R){
   if(R.modo==='tutto') return {txt:'tutto alla compagnia', col:'#10b981'};
   if(R.modo==='niente') return {txt:'niente (a carico nostro)', col:'#94a3b8'};
   if(R.sel && Object.keys(R.sel).length) return {txt:'in parte (voce per voce)', col:'#f59e0b'};
+  if(R.def){ const no=RIF_VOCI.filter(([k])=>Object.prototype.hasOwnProperty.call(R.voci||{},k) && !(R.voci||{})[k]).map(([,l])=>l.toLowerCase());
+    return {txt:'alla compagnia'+(no.length?' tranne '+no.join(', ')+' (AMAT)':''), col:'#f59e0b'}; }
   const si=RIF_VOCI.filter(([k])=>(R.voci||{})[k]).map(([,l])=>l.toLowerCase());
   return {txt:'in parte: '+(si.length?si.join(', '):'nessuna voce'), col:'#f59e0b'};
 }
