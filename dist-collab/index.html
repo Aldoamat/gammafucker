@@ -246,7 +246,7 @@ input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;w
 <!-- HEADER -->
 <div class="hdr">
   <div class="hdr-l">
-    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v209</span></h1>
+    <h1 style="font-family:'Pirata One',cursive;font-size:26px;color:var(--text);line-height:1;margin:0;">Gamma<span style="color:var(--gold);">Fucker</span> <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.1em;font-weight:normal;">v210</span></h1>
   </div>
   <div class="hdr-r">
     <button class="hbtn purple" onclick="openCalModal()">📅 Cal</button>
@@ -3424,6 +3424,9 @@ function salva(){
   // prestazioni e tariffa presenti ma subtotale a zero (tariffa riempita dal default): il subtotale è n × tariffa
   const _st=(n,t,sub)=>(+sub>0||!(n>0)||!(t>0))?sub:n*t;
   sm=_st(nm,tm,sm); se=_st(ne,te2,se); sf=_st(nf,tf,sf); sfo=_st(nfo,tfo,sfo); ssa=_st(nsa,tsa,ssa);
+  // subtotale cambiato a mano (es. elettricista 120 invece di 170): la tariffa diventa quella vera, subtotale / prestazioni
+  const _tv=(n,t,sub)=>(n>0&&sub>0&&Math.abs(sub-n*t)>0.009)?Math.round(sub/n*100)/100:t;
+  tm=_tv(nm,tm,sm); te2=_tv(ne,te2,se); tf=_tv(nf,tf,sf); tfo=_tv(nfo,tfo,sfo); tsa=_tv(nsa,tsa,ssa);
   const totale=sm+se+sf+sfo+ssa;
 
   const wasEditing = !!editingId;
@@ -4147,7 +4150,7 @@ function _rigaFirmaV1(r){
 }
 // ── Protezione cancellazioni: il foglio tiene ogni spettacolo che non arriva nell'invio,
 // tranne quelli eliminati di proposito qui (deletedIds) con il codice di cancellazione ──
-const APP_VER = +('GammaFucker v209'.match(/\d+/)[0]);
+const APP_VER = +('GammaFucker v210'.match(/\d+/)[0]);
 function _syncExtra(){ let el=[]; try{ el=JSON.parse(ld('deletedIds','[]'))||[]; }catch(e){} return { ver:APP_VER, elimina:el, codice:ld('codiceElimina',''), collab:IS_COLLAB?1:0 }; }
 function _chiediCodiceElimina(){
   const c=ld('codiceElimina',''); if(c) return c;
@@ -4166,7 +4169,9 @@ function _riparaSubtotali(){
   const nDoppi=_dedupId();
   let n=0; const coppie=[['nm','tm','sm'],['ne','te','se'],['nf','tf','sf'],['nfo','tfo','sfo'],['nsa','tsa','ssa']];
   data.forEach(s=>{ if(s.fatturato) return; let cambiato=false;
-    coppie.forEach(([a,b,c])=>{ if(+s[a]>0 && +s[b]>0 && !(+s[c]>0)){ s[c]=+s[a]*+s[b]; cambiato=true; } });
+    coppie.forEach(([a,b,c])=>{ if(+s[a]>0 && +s[b]>0 && !(+s[c]>0)){ s[c]=+s[a]*+s[b]; cambiato=true; }
+      // subtotale messo a mano diverso da prestazioni × tariffa: la tariffa vera è subtotale / prestazioni
+      else if(+s[a]>0 && +s[c]>0 && Math.abs(+s[c]-(+s[a])*(+s[b]||0))>0.009){ s[b]=Math.round(+s[c]/+s[a]*100)/100; cambiato=true; } });
     // anche il totale rimasto vecchio rispetto ai subtotali (es. subtotale fonico corretto ma totale no)
     const somma=(+s.sm||0)+(+s.se||0)+(+s.sf||0)+(+s.sfo||0)+(+s.ssa||0);
     if(somma>0 && Math.abs(somma-(+s.totale||0))>0.009) cambiato=true;
@@ -7661,7 +7666,7 @@ function generaReportPDF(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v209</span>
+    <span>Report generato da GammaFucker v210</span>
   </div>
   </body></html>`;
 
@@ -7767,7 +7772,7 @@ function generaReportCitta(){
   ${cards}
   <div class="footer">
     <span>AMAT Associazione Marchigiana Attività Teatrali</span>
-    <span>Report generato da GammaFucker v209</span>
+    <span>Report generato da GammaFucker v210</span>
   </div>
   </body></html>`;
 
@@ -7880,7 +7885,7 @@ function _reportSpettacoli(lista, descrizione, opts){
     <div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati · ${fmt(totFat)}</div></div>
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v209</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attività Teatrali</span><span>GammaFucker v210</span></div>
   </body></html>`;
   if(opts.ritorna) return html;
   const w=window.open('','_blank','width=900,height=720'); w.document.write(html); w.document.close();
@@ -7953,7 +7958,7 @@ function generaReportStagione(){
     ${IS_COLLAB?'':`<div class="sum-item"><div class="sum-val" style="color:#d97706;">${fatturati}/${spett.length}</div><div class="sum-lbl">Fatturati</div></div>`}
   </div>
   ${sezioni}
-  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v209</span></div>
+  <div class="footer"><span>AMAT Associazione Marchigiana Attivit\u00e0 Teatrali</span><span>GammaFucker v210</span></div>
   </body></html>`;
 
   const w = window.open('','_blank','width=860,height=700');
@@ -11110,7 +11115,9 @@ function _rifattCategoria(riga){
 }
 function _rifattVoci(x){
   const out=[];
-  Object.entries(_RIF_TEC).forEach(([cat,[n,t]])=>{ const N=+x[n]||0; if(N>0) out.push({cat, key:x.id+'|'+cat, testo:_prest(N, cat==='m'?'m':cat==='e'?'e':cat==='fo'?'fo':cat==='sa'?'sa':'f')+(+x[t]>0?' × €'+(+x[t]).toLocaleString('it-IT'):''), imp:N*(+x[t]||0), data:x.data}); });
+  // importo = subtotale salvato (il costo vero, anche se la tariffa è stata cambiata a mano); se manca, prestazioni × tariffa
+  Object.entries(_RIF_TEC).forEach(([cat,[n,t]])=>{ const N=+x[n]||0; if(!(N>0)) return; const sub=+x['s'+n.slice(1)]||0; const imp=sub>0?sub:N*(+x[t]||0); const tv=Math.round(imp/N*100)/100;
+    out.push({cat, key:x.id+'|'+cat, testo:_prest(N, cat==='m'?'m':cat==='e'?'e':cat==='fo'?'fo':cat==='sa'?'sa':'f')+(tv>0?' × €'+tv.toLocaleString('it-IT'):''), imp, data:x.data}); });
   // le fatture dei fornitori (note "Fattura n.…") NON sono voci da rifatturare: sono costi AMAT (decisione di Aldo, 16/12)
   if(false) (x.note||'').split('|').map(l=>l.trim()).filter(l=>/^Fattura\s+n/i.test(l)).forEach(l=>{ const p=_parsaNota(l); const imp=+(p.serv||p.costo)||0; if(!imp) return;
     out.push({cat:_rifattCategoria(l), key:x.id+'|n|'+_rifattChiaveNota(l), testo:(p.forn&&p.forn!=='—'?p.forn+' ':'')+(/^PREV/i.test(p.numFatt||'')?'(previsione) ':'n.'+p.numFatt+' ')+'· '+_estraiServizio({descrizione:l, nota_originale:l}), imp, data:x.data}); });
